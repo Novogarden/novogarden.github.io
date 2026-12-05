@@ -212,10 +212,19 @@ th:first-child,td:first-child{text-align:left}
 .ngpin.run small{color:#2f7d32;font-weight:600}
 .ngpin.run .seg button[data-tog="play"][aria-pressed="true"]{animation:ngpulse 1.6s ease-in-out infinite}
 @keyframes ngpulse{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,255,255,.0)}50%{box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}}
+input[type=password]{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.acct{border:1px dashed var(--accent);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.seg2{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg2 button{flex:1;border:0;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;padding:7px 6px;cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.live{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);animation:ngblink 1.4s ease-in-out infinite}
+@keyframes ngblink{50%{opacity:.25}}
 .ngfit{background:#fff;color:#14281b;border:0;border-radius:6px;padding:7px 11px;font:600 12.5px var(--f-body);box-shadow:0 1px 6px rgba(0,0,0,.3);cursor:pointer}
 #cToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#14281b;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.35);z-index:2000;max-width:min(92vw,520px);text-align:center}
 input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
 <div class="app">
@@ -302,6 +311,18 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
         <div class="field"><label for="cMail">E-mail</label><input type="email" id="cMail" autocomplete="email"></div>
         <div class="field"><label for="cTel">Téléphone</label><input type="tel" id="cTel" autocomplete="tel"></div>
       </div>
+      <div class="acct" id="acctBox" hidden>
+        <div id="acctOff">
+          <p class="hint"><b>Votre espace est relié à l’application Novogarden</b> : vous y suivrez le décompte de vos tontes en direct, à chaque passage.</p>
+          <div class="seg2"><button type="button" data-am="new" aria-pressed="true">Créer mon espace</button><button type="button" data-am="log" aria-pressed="false">J’ai déjà un compte</button></div>
+          <div class="row2">
+            <div class="field"><label for="cPwd">Mot de passe</label><input type="password" id="cPwd" autocomplete="new-password"></div>
+            <div class="field" id="cPwd2f"><label for="cPwd2">Confirmation</label><input type="password" id="cPwd2" autocomplete="new-password"></div>
+          </div>
+          <p class="hint" id="acctHint">Identifiant : l’e-mail ci-dessus. 8 caractères minimum.</p>
+        </div>
+        <div id="acctOn" hidden><p class="hint"><span class="live">En direct</span> Espace relié à l’application Novogarden (<span id="acctMail"></span>). <button type="button" class="btn ghost small" id="acctOut">Se déconnecter</button></p></div>
+      </div>
       <button class="btn big" type="button" id="sendBtn" disabled>Valider ma demande</button>
       <p class="hint" id="sendMsg"></p>
     </div>
@@ -309,6 +330,15 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
     <div class="sec" id="adminSec" hidden>
       <h2>Confirmation Novogarden</h2>
       <button class="btn big" type="button" id="confirmBtn">Confirmer ce devis</button>
+      <div id="admLogin" hidden>
+        <p class="hint">Connectez-vous avec votre compte administrateur de l’application Novogarden : la confirmation crée un pack par parcelle dans l’appli, à décompter avec « +1 tonte ».</p>
+        <div class="row2">
+          <div class="field"><label for="admMail">E-mail</label><input type="email" id="admMail" autocomplete="username"></div>
+          <div class="field"><label for="admPwd">Mot de passe</label><input type="password" id="admPwd" autocomplete="current-password"></div>
+        </div>
+        <button class="btn" type="button" id="admBtn">Se connecter</button>
+      </div>
+      <p class="hint" id="admState"></p>
       <div id="confirmOut" hidden>
         <p class="hint">Lien de confirmation à envoyer à la commune :</p>
         <div class="linkbox" id="confLink"></div>
@@ -974,7 +1004,7 @@ const PACKS=[{k:'solo',n:1,name:'Solo',per:GRID.solo},{k:'ess',n:5,name:'Essenti
 const packOf=k=>PACKS.find(p=>p.k===k)||PACKS[2];
 const unit=(area,p)=>{if(area<=0)return 0;const i=GRID.tr.findIndex(t=>area<=t);return i>=0?p.per[i]:p.per[3]*area/7000};
 const nTontes=f=>Math.ceil(SEASON_W/Math.max(1,Math.min(7,f|0)));
-let C={commune:'',nom:'',fonction:'',mail:'',tel:'',sent:null,confirmed:null,confirmedTs:null};
+let C={commune:'',nom:'',fonction:'',mail:'',tel:'',sent:null,confirmed:null,confirmedTs:null,cid:null};
 try{Object.assign(C,JSON.parse(localStorage.getItem(CSTORE)||'{}'))}catch(e){}
 let admin=false;
 const saveC=()=>{if(admin)return;try{localStorage.setItem(CSTORE,JSON.stringify(C))}catch(e){}};
@@ -1080,9 +1110,9 @@ const today=()=>new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long
 const r6=ll=>(ll||[]).map(p=>[+(+p[0]).toFixed(6),+(+p[1]).toFixed(6)]);
 const b64e=o=>{const u=new TextEncoder().encode(JSON.stringify(o));let b='';u.forEach(c=>b+=String.fromCharCode(c));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const b64d=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t);return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))};
-function payload(){return {c:C.commune,n:C.nom,f:C.fonction,m:C.mail,t:C.tel,r:C.sent&&C.sent.ref,d:C.sent&&C.sent.date,
+function payload(){return {cid:C.cid||null,c:C.commune,n:C.nom,f:C.fonction,m:C.mail,t:C.tel,r:C.sent&&C.sent.ref,d:C.sent&&C.sent.date,
   g:terrains.map(t=>({n:t.name,a:t.address||'',o:r6(t.outer),x:(t.extra||[]).map(r6),h:(t.holes||[]).map(r6),z:((t.settings&&t.settings.zopts)||[]).map(z=>z.on===false?0:1),p:opt(t).pack,q:opt(t).freq,u:opt(t).on===false?0:1}))}}
-function fromPayload(o){C={commune:o.c||'',nom:o.n||'',fonction:o.f||'',mail:o.m||'',tel:o.t||'',sent:o.r?{ref:o.r,date:o.d}:null,confirmed:o.k||null,confirmedTs:o.kt||null};
+function fromPayload(o){C={commune:o.c||'',nom:o.n||'',fonction:o.f||'',mail:o.m||'',tel:o.t||'',sent:o.r?{ref:o.r,date:o.d}:null,confirmed:o.k||null,confirmedTs:o.kt||null,cid:o.cid||null};
   return (o.g||[]).map((t,i)=>({id:'c'+i,name:t.n,client:o.c||'',address:t.a,outer:t.o,extra:t.x||[],holes:t.h||[],routes:[],base:null,settings:{zopts:(t.z||[]).map(z=>({on:!!z,passes:1}))},cm:{pack:t.p||'ser',freq:t.q||2,on:t.u!==0,inQuote:t.u!==0},area:0}))}
 $('sendBtn').onclick=async()=>{const q=quote();if(!q.lines.length)return;
   const ref='NG-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
@@ -1112,6 +1142,85 @@ function boot(){const h=location.hash;
   Object.entries(F).forEach(([id,k])=>$(id).value=C[k]||'');$('tClient').value=C.commune;
   renderList();
   if((h.startsWith('#admin=')||h.startsWith('#devis='))&&terrains.length){openTerrain(terrains[0]);const all=L.featureGroup(terrains.map(t=>L.polygon([t.outer,...(t.extra||[])])));map.fitBounds(all.getBounds(),{padding:[30,30],maxZoom:19})}else if(terrains.length)setTimeout(fitAll,400)}
+
+// ================= LIEN AVEC L'APPLICATION NOVOGARDEN =================
+const NGURL='https://svbzwhdenlbhtacbqbdz.supabase.co',NGKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2Ynp3aGRlbmxiaHRhY2JxYmR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjk5MDcsImV4cCI6MjEwMzk0NTkwN30.MiwRK1UrpPwBxrWAejT4TT202yWSiweLm3H6U2dH26w';
+let SB=null;try{if(window.supabase&&supabase.createClient)SB=supabase.createClient(NGURL,NGKEY,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){SB=null}
+let SESS=null,IS_ADMIN=false,LIVE={packs:[],passages:[]},liveCh=null,seenPass=null,acctMode='new';
+const dateFr=d=>{const x=new Date(String(d).length<=10?d+'T00:00:00':d);return isNaN(x)?String(d||''):x.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
+const packLabel=t=>(C.commune||'Commune')+' · '+t.name+' — '+packOf(opt(t).pack).name+' · '+freqTxt(opt(t).freq);
+function linkOf(t){const key=' · '+t.name+' — ';const ps=LIVE.packs.filter(p=>p.actif!==false&&String(p.libelle||'').indexOf(key)>=0);return ps[ps.length-1]||null}
+const passOf=p=>LIVE.passages.filter(x=>x.pack_id===p.id);
+// décompte réel (passages cliqués par Novogarden dans l'appli) à la place de l'estimation
+const _doneOf=doneOf;doneOf=function(t){const p=linkOf(t);return p?passOf(p).length:_doneOf(t)};
+const _season=seasonHTML;seasonHTML=function(t){const p=linkOf(t);if(!p)return _season(t);
+  const d=passOf(p),n=Math.max(1,p.total),reste=Math.max(0,n-d.length),s0=seasonStart().getTime(),now=Date.now(),step=SEASON_W/n;
+  const ticks=Array.from({length:n},(_,k)=>'<i class="tk '+(k<d.length?'done':'')+'" style="left:'+((k*step+step/2)/SEASON_W*100)+'%"></i>').join('');
+  const months=MONTHS.map((m,k)=>'<span class="mo" style="left:'+((k*4.33+2)/SEASON_W*100)+'%">'+m+'</span>').join('');
+  const f=(now-s0)/(SEASON_W*WK),cu=f>0&&f<1?'<div class="cur" style="left:'+(f*100)+'%"></div>':'';
+  const last=d.length?d[d.length-1]:null;
+  return '<div class="season"><div class="track2">'+ticks+months+cu+'</div><div class="cnt">'+reste+' <small>restante'+(reste>1?'s':'')+' sur '+n+'</small></div></div>'+
+    '<div class="sub2"><span class="live">En direct</span> '+(last?d.length+' tonte'+(d.length>1?'s':'')+' faite'+(d.length>1?'s':'')+' · dernier passage le '+dateFr(last.date):'Aucun passage pour l’instant')+'</div>'};
+const _pin=pinHTML;pinHTML=function(t,i,st){let h=_pin(t,i,st);const p=linkOf(t);if(p){const r=Math.max(0,p.total-passOf(p).length);h=h.replace(/<small>[^<]*<\/small>/,'<small>'+st.lbl+' · reste '+r+'/'+p.total+'</small>')}return h};
+const _state=stateOf;stateOf=function(t){const p=linkOf(t);if(p&&isOn(t))return {k:'run',lbl:'En cours',sub:'Décompte en direct à chaque passage de Novogarden'};return _state(t)};
+function liveIds(){return new Set(LIVE.passages.map(x=>x.id))}
+function loadLive(){if(!SB||!SESS||admin)return Promise.resolve();const uid=SESS.user.id;
+  return Promise.all([SB.from('client_packs').select('*').eq('client_id',uid).order('created_at'),SB.from('client_passages').select('*').eq('client_id',uid).order('date')]).then(r=>{
+    if(r[0].error)return;LIVE={packs:r[0].data||[],passages:r[1].data||[]};
+    const ids=liveIds();if(seenPass){LIVE.passages.filter(x=>!seenPass.has(x.id)).forEach(x=>{const t=terrains.find(tt=>{const p=linkOf(tt);return p&&p.id===x.pack_id});if(t){const p=linkOf(t);toast('✅ Tonte effectuée : « '+t.name+' » — reste '+Math.max(0,p.total-passOf(p).length)+' tonte(s).')}})}seenPass=ids;
+    const linked=terrains.map(linkOf).filter(Boolean);
+    if(linked.length&&!C.confirmed){const ts=Math.min(...linked.map(p=>new Date(p.created_at).getTime()));C.confirmed=new Date(ts).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});C.confirmedTs=ts;if(!C.sent)C.sent={ref:'appli',date:C.confirmed};saveC()}
+    renderAll()}).catch(()=>{})}
+function listenLive(){if(!SB||!SESS||admin||liveCh)return;const f='client_id=eq.'+SESS.user.id;
+  liveCh=SB.channel('ngcom-'+SESS.user.id).on('postgres_changes',{event:'*',schema:'public',table:'client_passages',filter:f},loadLive).on('postgres_changes',{event:'*',schema:'public',table:'client_packs',filter:f},loadLive).subscribe()}
+function stopLive(){if(liveCh){try{SB.removeChannel(liveCh)}catch(e){}liveCh=null}LIVE={packs:[],passages:[]};seenPass=null}
+// ---- compte de la commune (mêmes comptes que l'appli)
+function renderAcct(){const box=$('acctBox');if(!SB||admin){box.hidden=true;return}box.hidden=false;
+  const on=!!SESS;$('acctOff').hidden=on;$('acctOn').hidden=!on;if(on)$('acctMail').textContent=SESS.user.email||'';
+  document.querySelectorAll('[data-am]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.am===acctMode)));
+  $('cPwd2f').hidden=acctMode!=='new';$('cPwd').autocomplete=acctMode==='new'?'new-password':'current-password';
+  $('acctHint').textContent=acctMode==='new'?'Identifiant : l’e-mail ci-dessus. 8 caractères minimum.':'Mot de passe de votre compte Novogarden (le même que dans l’application).'}
+document.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{acctMode=b.dataset.am;renderAcct()});
+$('acctOut').onclick=()=>{SB.auth.signOut().then(()=>{SESS=null;stopLive();renderAcct();renderAll()})};
+async function ensureAccount(){if(!SB)return null;if(SESS)return {uid:SESS.user.id,ok:true};
+  const email=(C.mail||'').trim(),pwd=$('cPwd').value;
+  if(pwd.length<8)throw new Error('Choisissez un mot de passe d’au moins 8 caractères pour votre espace.');
+  if(acctMode==='new'){if(pwd!==$('cPwd2').value)throw new Error('Les deux mots de passe ne sont pas identiques.');
+    const r=await SB.auth.signUp({email,password:pwd,options:{data:{prenom:C.nom||'',nom:C.commune||'',telephone:C.tel||''}}});
+    if(r.error){if(/already|registered|exists/i.test(r.error.message)){acctMode='log';renderAcct();const l=await SB.auth.signInWithPassword({email,password:pwd});if(l.error)throw new Error('Un compte existe déjà avec cet e-mail : choisissez « J’ai déjà un compte » et saisissez son mot de passe.');SESS=l.data.session;return {uid:SESS.user.id,ok:true}}throw new Error('Création de l’espace impossible : '+r.error.message)}
+    if(r.data.session){SESS=r.data.session;return {uid:SESS.user.id,ok:true}}
+    return {uid:r.data.user&&r.data.user.id,ok:false}}
+  const l=await SB.auth.signInWithPassword({email,password:pwd});if(l.error)throw new Error('E-mail ou mot de passe incorrect.');SESS=l.data.session;return {uid:SESS.user.id,ok:true}}
+const _send=$('sendBtn').onclick;
+$('sendBtn').onclick=async()=>{let acc=null;
+  if(SB&&!admin){try{$('sendMsg').textContent='Création de votre espace…';acc=await ensureAccount();if(acc&&acc.uid)C.cid=acc.uid;saveC()}catch(e){$('sendMsg').textContent=e.message;return}}
+  await _send();
+  if(C.sent&&SB&&SESS){const q=quote();SB.from('client_messages').insert({client_id:SESS.user.id,de_admin:false,lu:false,titre:'Demande de devis commune — '+C.commune,corps:'Réf. '+C.sent.ref+' · '+q.lines.length+' espace(s) vert(s) · '+eur(q.total)+' TTC la saison. Détail envoyé par e-mail.'}).then(()=>{},()=>{})}
+  if(acc&&!acc.ok)$('sendMsg').textContent='Demande envoyée. Confirmez votre adresse e-mail (lien reçu par mail) pour activer le suivi en direct, puis connectez-vous ici.';
+  renderAcct();listenLive();loadLive()};
+// pause / reprise : un message arrive aussi dans l'application de Novogarden
+const _notify=notify;notify=async function(t,on){_notify(t,on);if(SB&&SESS&&!admin){const p=linkOf(t);SB.from('client_messages').insert({client_id:SESS.user.id,de_admin:false,lu:false,titre:(on?'▶ Reprise':'⏸ Pause')+' : '+t.name,corps:C.commune+' — '+(on?'reprise des tontes':'mise en pause des tontes')+' sur « '+t.name+' »'+(p?' ('+p.libelle+')':'')+'.'}).then(()=>{},()=>{})}};
+// ---- côté Novogarden (mode validation) : création des packs dans l'appli
+async function checkAdmin(){IS_ADMIN=false;if(!SB||!SESS)return false;try{const r=await SB.from('profiles').select('is_admin').eq('id',SESS.user.id).single();IS_ADMIN=!!(r.data&&r.data.is_admin)}catch(e){}return IS_ADMIN}
+function renderAdm(){if(!admin)return;const st=$('admState');
+  if(!SB){st.textContent='Application Novogarden injoignable (hors ligne) : seule la confirmation par lien est possible.';$('admLogin').hidden=true;return}
+  $('admLogin').hidden=IS_ADMIN;st.textContent=IS_ADMIN?'Connecté à l’application Novogarden en administrateur ('+SESS.user.email+'). La confirmation crée un pack par parcelle chez la commune.':(SESS?'Ce compte n’est pas administrateur de l’application.':'')}
+$('admBtn').onclick=async()=>{const l=await SB.auth.signInWithPassword({email:$('admMail').value.trim(),password:$('admPwd').value});$('admPwd').value='';if(l.error){$('admState').textContent='Connexion refusée : '+l.error.message;return}SESS=l.data.session;await checkAdmin();renderAdm()};
+const _conf=$('confirmBtn').onclick;
+$('confirmBtn').onclick=async()=>{
+  if(SB&&IS_ADMIN){const b=$('confirmBtn');b.disabled=true;try{
+    let cid=C.cid;if(!cid&&C.mail){const r=await SB.from('profiles').select('id').ilike('email',C.mail.trim()).limit(1);cid=r.data&&r.data[0]&&r.data[0].id}
+    if(!cid){$('admState').textContent='La commune n’a pas encore de compte dans l’application (e-mail '+C.mail+') : confirmation par lien uniquement, packs à créer plus tard.'}
+    else{C.cid=cid;const ex=await SB.from('client_packs').select('libelle').eq('client_id',cid);const have=new Set((ex.data||[]).map(p=>p.libelle));
+      const lines=quote().lines,rows=lines.map(l=>({client_id:cid,libelle:packLabel(l.t),total:l.n})).filter(r=>!have.has(r.libelle));
+      if(rows.length){const ins=await SB.from('client_packs').insert(rows);if(ins.error)throw ins.error}
+      const q=quote();await SB.from('client_messages').insert({client_id:cid,de_admin:true,titre:'Votre devis Novogarden est confirmé 🌱',corps:C.commune+' : '+q.lines.length+' espace(s) vert(s), '+q.tontes+' tontes sur la saison ('+eur(q.total)+' TTC). Suivez le décompte de chaque parcelle en direct dans votre espace commune.'});
+      $('admState').textContent='✅ '+rows.length+' pack(s) créé(s) dans l’application ('+(lines.length-rows.length)+' déjà présent(s)). Décomptez chaque passage avec « +1 tonte » dans Administration › Clients › '+C.commune+'.'}
+  }catch(e){$('admState').textContent='Création des packs impossible : '+(e.message||e)}b.disabled=false}
+  _conf()};
+if(SB){SB.auth.getSession().then(async r=>{SESS=r.data&&r.data.session||null;if(admin){await checkAdmin();renderAdm()}else{renderAcct();listenLive();loadLive()}});
+  SB.auth.onAuthStateChange((e,s)=>{SESS=s||null;if(admin){checkAdmin().then(renderAdm)}else{renderAcct();if(SESS){listenLive();loadLive()}}})}
+setTimeout(()=>{renderAcct();renderAdm()},0);
 boot();
 })();
 })();
