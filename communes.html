@@ -1009,7 +1009,7 @@ try{Object.assign(C,JSON.parse(localStorage.getItem(CSTORE)||'{}'))}catch(e){}
 let admin=false;
 const saveC=()=>{if(admin)return;try{localStorage.setItem(CSTORE,JSON.stringify(C))}catch(e){}};
 const F={cCommune:'commune',cNom:'nom',cFonction:'fonction',cMail:'mail',cTel:'tel'};
-Object.entries(F).forEach(([id,k])=>{$(id).value=C[k]||'';$(id).addEventListener('input',()=>{C[k]=$(id).value;if(k==='commune')$('tClient').value=C.commune;saveC();renderDevis()})});
+Object.entries(F).forEach(([id,k])=>{$(id).value=C[k]||'';$(id).addEventListener('input',()=>{if(k==='mail'&&typeof renderAcct==='function')setTimeout(renderAcct,0);C[k]=$(id).value;if(k==='commune')$('tClient').value=C.commune;saveC();renderDevis()})});
 $('tClient').value=C.commune;
 const opt=t=>{if(!t.cm)t.cm={pack:'ser',freq:2};return t.cm};
 function zonesOf(t){const keep=cur;cur=JSON.parse(JSON.stringify(t));let g;try{g=geo()}finally{cur=keep;if(cur.outer)geo()}
@@ -1146,7 +1146,7 @@ function boot(){const h=location.hash;
 // ================= LIEN AVEC L'APPLICATION NOVOGARDEN =================
 const NGURL='https://svbzwhdenlbhtacbqbdz.supabase.co',NGKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2Ynp3aGRlbmxiaHRhY2JxYmR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjk5MDcsImV4cCI6MjEwMzk0NTkwN30.MiwRK1UrpPwBxrWAejT4TT202yWSiweLm3H6U2dH26w';
 let SB=null;try{if(window.supabase&&supabase.createClient)SB=supabase.createClient(NGURL,NGKEY,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){SB=null}
-let SESS=null,IS_ADMIN=false,LIVE={packs:[],passages:[]},liveCh=null,seenPass=null,acctMode='new';
+let SESS=null,IS_ADMIN=false,SESS_ADMIN=false,LIVE={packs:[],passages:[]},liveCh=null,seenPass=null,acctMode='new';
 const dateFr=d=>{const x=new Date(String(d).length<=10?d+'T00:00:00':d);return isNaN(x)?String(d||''):x.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
 const packLabel=t=>(C.commune||'Commune')+' · '+t.name+' — '+packOf(opt(t).pack).name+' · '+freqTxt(opt(t).freq);
 function linkOf(t){const key=' · '+t.name+' — ';const ps=LIVE.packs.filter(p=>p.actif!==false&&String(p.libelle||'').indexOf(key)>=0);return ps[ps.length-1]||null}
@@ -1163,43 +1163,48 @@ const _season=seasonHTML;seasonHTML=function(t){const p=linkOf(t);if(!p)return _
     '<div class="sub2"><span class="live">En direct</span> '+(last?d.length+' tonte'+(d.length>1?'s':'')+' faite'+(d.length>1?'s':'')+' · dernier passage le '+dateFr(last.date):'Aucun passage pour l’instant')+'</div>'};
 const _pin=pinHTML;pinHTML=function(t,i,st){let h=_pin(t,i,st);const p=linkOf(t);if(p){const r=Math.max(0,p.total-passOf(p).length);h=h.replace(/<small>[^<]*<\/small>/,'<small>'+st.lbl+' · reste '+r+'/'+p.total+'</small>')}return h};
 const _state=stateOf;stateOf=function(t){const p=linkOf(t);if(p&&isOn(t))return {k:'run',lbl:'En cours',sub:'Décompte en direct à chaque passage de Novogarden'};return _state(t)};
+const mailOf=()=>(C.mail||'').trim().toLowerCase();
+const sessOk=()=>!!(SESS&&!SESS_ADMIN&&String(SESS.user.email||'').toLowerCase()===mailOf());
+async function checkSessAdmin(){SESS_ADMIN=false;if(!SB||!SESS)return;try{const r=await SB.from('profiles').select('is_admin').eq('id',SESS.user.id).single();SESS_ADMIN=!!(r.data&&r.data.is_admin)}catch(e){}}
 function liveIds(){return new Set(LIVE.passages.map(x=>x.id))}
-function loadLive(){if(!SB||!SESS||admin)return Promise.resolve();const uid=SESS.user.id;
+function loadLive(){if(!SB||!sessOk()||admin)return Promise.resolve();const uid=SESS.user.id;
   return Promise.all([SB.from('client_packs').select('*').eq('client_id',uid).order('created_at'),SB.from('client_passages').select('*').eq('client_id',uid).order('date')]).then(r=>{
     if(r[0].error)return;LIVE={packs:r[0].data||[],passages:r[1].data||[]};
     const ids=liveIds();if(seenPass){LIVE.passages.filter(x=>!seenPass.has(x.id)).forEach(x=>{const t=terrains.find(tt=>{const p=linkOf(tt);return p&&p.id===x.pack_id});if(t){const p=linkOf(t);toast('✅ Tonte effectuée : « '+t.name+' » — reste '+Math.max(0,p.total-passOf(p).length)+' tonte(s).')}})}seenPass=ids;
     const linked=terrains.map(linkOf).filter(Boolean);
     if(linked.length&&!C.confirmed){const ts=Math.min(...linked.map(p=>new Date(p.created_at).getTime()));C.confirmed=new Date(ts).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});C.confirmedTs=ts;if(!C.sent)C.sent={ref:'appli',date:C.confirmed};saveC()}
     renderAll()}).catch(()=>{})}
-function listenLive(){if(!SB||!SESS||admin||liveCh)return;const f='client_id=eq.'+SESS.user.id;
+function listenLive(){if(!SB||!sessOk()||admin||liveCh)return;const f='client_id=eq.'+SESS.user.id;
   liveCh=SB.channel('ngcom-'+SESS.user.id).on('postgres_changes',{event:'*',schema:'public',table:'client_passages',filter:f},loadLive).on('postgres_changes',{event:'*',schema:'public',table:'client_packs',filter:f},loadLive).subscribe()}
 function stopLive(){if(liveCh){try{SB.removeChannel(liveCh)}catch(e){}liveCh=null}LIVE={packs:[],passages:[]};seenPass=null}
 // ---- compte de la commune (mêmes comptes que l'appli)
 function renderAcct(){const box=$('acctBox');if(!SB||admin){box.hidden=true;return}box.hidden=false;
-  const on=!!SESS;$('acctOff').hidden=on;$('acctOn').hidden=!on;if(on)$('acctMail').textContent=SESS.user.email||'';
+  const on=sessOk();$('acctOff').hidden=on;$('acctOn').hidden=!on;if(on)$('acctMail').textContent=SESS.user.email||'';
   document.querySelectorAll('[data-am]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.am===acctMode)));
   $('cPwd2f').hidden=acctMode!=='new';$('cPwd').autocomplete=acctMode==='new'?'new-password':'current-password';
-  $('acctHint').textContent=acctMode==='new'?'Identifiant : l’e-mail ci-dessus. 8 caractères minimum.':'Mot de passe de votre compte Novogarden (le même que dans l’application).'}
+  $('acctHint').textContent=(SESS&&SESS_ADMIN&&String(SESS.user.email||'').toLowerCase()===mailOf())?'Cette adresse est celle d’un compte administrateur Novogarden : pour la commune, utilisez une autre adresse e-mail.':acctMode==='new'?'Identifiant : l’e-mail ci-dessus. 8 caractères minimum.':'Mot de passe de votre compte Novogarden (le même que dans l’application).'}
 document.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{acctMode=b.dataset.am;renderAcct()});
 $('acctOut').onclick=()=>{SB.auth.signOut().then(()=>{SESS=null;stopLive();renderAcct();renderAll()})};
-async function ensureAccount(){if(!SB)return null;if(SESS)return {uid:SESS.user.id,ok:true};
+async function ensureAccount(){if(!SB)return null;if(sessOk())return {uid:SESS.user.id,ok:true};
   const email=(C.mail||'').trim(),pwd=$('cPwd').value;
+  if(SESS&&SESS_ADMIN&&String(SESS.user.email||'').toLowerCase()===email.toLowerCase())throw new Error('Cette adresse est celle d’un compte administrateur Novogarden : pour la commune, utilisez une autre adresse e-mail.');
+  if(SESS){await SB.auth.signOut();SESS=null;stopLive()}
   if(pwd.length<8)throw new Error('Choisissez un mot de passe d’au moins 8 caractères pour votre espace.');
   if(acctMode==='new'){if(pwd!==$('cPwd2').value)throw new Error('Les deux mots de passe ne sont pas identiques.');
     const r=await SB.auth.signUp({email,password:pwd,options:{data:{prenom:C.nom||'',nom:C.commune||'',telephone:C.tel||''}}});
     if(r.error){if(/already|registered|exists/i.test(r.error.message)){acctMode='log';renderAcct();const l=await SB.auth.signInWithPassword({email,password:pwd});if(l.error)throw new Error('Un compte existe déjà avec cet e-mail : choisissez « J’ai déjà un compte » et saisissez son mot de passe.');SESS=l.data.session;return {uid:SESS.user.id,ok:true}}throw new Error('Création de l’espace impossible : '+r.error.message)}
     if(r.data.session){SESS=r.data.session;return {uid:SESS.user.id,ok:true}}
     return {uid:r.data.user&&r.data.user.id,ok:false}}
-  const l=await SB.auth.signInWithPassword({email,password:pwd});if(l.error)throw new Error('E-mail ou mot de passe incorrect.');SESS=l.data.session;return {uid:SESS.user.id,ok:true}}
+  const l=await SB.auth.signInWithPassword({email,password:pwd});if(l.error)throw new Error('E-mail ou mot de passe incorrect.');SESS=l.data.session;await checkSessAdmin();if(SESS_ADMIN)throw new Error('Ce compte est un compte administrateur Novogarden : pour la commune, utilisez une autre adresse e-mail.');return {uid:SESS.user.id,ok:true}}
 const _send=$('sendBtn').onclick;
 $('sendBtn').onclick=async()=>{let acc=null;
   if(SB&&!admin){try{$('sendMsg').textContent='Création de votre espace…';acc=await ensureAccount();if(acc&&acc.uid)C.cid=acc.uid;saveC()}catch(e){$('sendMsg').textContent=e.message;return}}
   await _send();
-  if(C.sent&&SB&&SESS){const q=quote();SB.from('client_messages').insert({client_id:SESS.user.id,de_admin:false,lu:false,titre:'Demande de devis commune — '+C.commune,corps:'Réf. '+C.sent.ref+' · '+q.lines.length+' espace(s) vert(s) · '+eur(q.total)+' TTC la saison. Détail envoyé par e-mail.'}).then(()=>{},()=>{})}
+  if(C.sent&&SB&&sessOk()){const q=quote();SB.from('client_messages').insert({client_id:SESS.user.id,de_admin:false,lu:false,titre:'Demande de devis commune — '+C.commune,corps:'Réf. '+C.sent.ref+' · '+q.lines.length+' espace(s) vert(s) · '+eur(q.total)+' TTC la saison. Détail envoyé par e-mail.'}).then(()=>{},()=>{})}
   if(acc&&!acc.ok)$('sendMsg').textContent='Demande envoyée. Confirmez votre adresse e-mail (lien reçu par mail) pour activer le suivi en direct, puis connectez-vous ici.';
   renderAcct();listenLive();loadLive()};
 // pause / reprise : un message arrive aussi dans l'application de Novogarden
-const _notify=notify;notify=async function(t,on){_notify(t,on);if(SB&&SESS&&!admin){const p=linkOf(t);SB.from('client_messages').insert({client_id:SESS.user.id,de_admin:false,lu:false,titre:(on?'▶ Reprise':'⏸ Pause')+' : '+t.name,corps:C.commune+' — '+(on?'reprise des tontes':'mise en pause des tontes')+' sur « '+t.name+' »'+(p?' ('+p.libelle+')':'')+'.'}).then(()=>{},()=>{})}};
+const _notify=notify;notify=async function(t,on){_notify(t,on);if(SB&&sessOk()&&!admin){const p=linkOf(t);SB.from('client_messages').insert({client_id:SESS.user.id,de_admin:false,lu:false,titre:(on?'▶ Reprise':'⏸ Pause')+' : '+t.name,corps:C.commune+' — '+(on?'reprise des tontes':'mise en pause des tontes')+' sur « '+t.name+' »'+(p?' ('+p.libelle+')':'')+'.'}).then(()=>{},()=>{})}};
 // ---- côté Novogarden (mode validation) : création des packs dans l'appli
 async function checkAdmin(){IS_ADMIN=false;if(!SB||!SESS)return false;try{const r=await SB.from('profiles').select('is_admin').eq('id',SESS.user.id).single();IS_ADMIN=!!(r.data&&r.data.is_admin)}catch(e){}return IS_ADMIN}
 function renderAdm(){if(!admin)return;const st=$('admState');
@@ -1218,8 +1223,8 @@ $('confirmBtn').onclick=async()=>{
       $('admState').textContent='✅ '+rows.length+' pack(s) créé(s) dans l’application ('+(lines.length-rows.length)+' déjà présent(s)). Décomptez chaque passage avec « +1 tonte » dans Administration › Clients › '+C.commune+'.'}
   }catch(e){$('admState').textContent='Création des packs impossible : '+(e.message||e)}b.disabled=false}
   _conf()};
-if(SB){SB.auth.getSession().then(async r=>{SESS=r.data&&r.data.session||null;if(admin){await checkAdmin();renderAdm()}else{renderAcct();listenLive();loadLive()}});
-  SB.auth.onAuthStateChange((e,s)=>{SESS=s||null;if(admin){checkAdmin().then(renderAdm)}else{renderAcct();if(SESS){listenLive();loadLive()}}})}
+if(SB){SB.auth.getSession().then(async r=>{SESS=r.data&&r.data.session||null;if(admin){await checkAdmin();renderAdm()}else{await checkSessAdmin();renderAcct();listenLive();loadLive()}});
+  SB.auth.onAuthStateChange((e,s)=>{SESS=s||null;if(admin){checkAdmin().then(renderAdm)}else{checkSessAdmin().then(()=>{renderAcct();if(sessOk()){listenLive();loadLive()}})}})}
 setTimeout(()=>{renderAcct();renderAdm()},0);
 boot();
 })();
