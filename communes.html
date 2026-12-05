@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Espace communes Novogarden</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.min.js"></script>
+<style>
+/* Mise en page : barre latérale (recherche, terrain, réglages, résultats) + carte satellite IGN plein écran avec simulation superposée et chronogramme en bas */
+:root{
+  --bg:#eef2ea; --surface:#ffffff; --ink:#1b2418; --muted:#5b6a55; --line:#d3dccb;
+  --accent:#558f1f; --accent-ink:#fff; --brand:#2f5216; --brand-ink:#eaf5dc; --danger:#c0362c; --mow1:#9bd062; --mow2:#7fb84a; --charge:#e8a317; --travel:#9aa595;
+  --f-display:"Chakra Petch","Arial Narrow",system-ui,sans-serif; --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#111510;--surface:#192017;--ink:#e4eadf;--muted:#97a48f;--line:#2b3428;--accent:#86c043;--accent-ink:#0f1a07;--brand:#1f3610;--brand-ink:#dcebc8;--danger:#ff6b5e;--charge:#f0b32e;--travel:#6c7867;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body)}
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);height:100%}
+@media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:auto auto;height:auto}}
+aside{overflow-y:auto;border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column}
+.brand{padding:18px 18px 14px;background:var(--brand);color:var(--brand-ink);display:flex;flex-direction:column;gap:6px}
+.brand .logo{display:block;width:100%;max-width:230px;height:auto}
+.brand h1{font-family:var(--f-display);font-size:19px;margin:8px 0 0;font-weight:600;letter-spacing:.01em;color:#fff;border-top:1px solid rgba(255,255,255,.18);padding-top:10px}
+.brand p{margin:0;font-size:12.5px;color:var(--brand-ink);opacity:.8}
+.sec{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.sec h2{font-family:var(--f-display);font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.search{position:relative}
+.sugg{position:absolute;left:0;right:0;top:100%;z-index:2000;background:var(--surface);border:1px solid var(--line);border-radius:6px;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden}
+.sugg button{display:block;width:100%;text-align:left;padding:8px 10px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.sugg button:hover,.sugg button:focus{background:var(--bg)}
+.sugg small{display:block;color:var(--muted);font-size:12px}
+input[type=text],input[type=number],input[type=search],select{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=number],select{font-family:var(--f-mono)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{font-family:var(--f-display);font-weight:600;font-size:14px;letter-spacing:.03em;padding:8px 14px;border:0;border-radius:6px;background:var(--accent);color:var(--accent-ink);cursor:pointer;text-align:center}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line))}
+.btn.small{font-size:12px;padding:6px 10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns .btn{flex:1 1 auto}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.mode{font-size:13px;padding:8px 10px;border-radius:6px;background:color-mix(in srgb,var(--accent) 16%,transparent);margin:0}
+.mode.err{background:color-mix(in srgb,var(--danger) 18%,transparent)}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.field label output,.field label .u{font-family:var(--f-mono);font-weight:400;color:var(--muted);font-size:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.row3 label{white-space:nowrap}
+.area{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.area b{font-family:var(--f-display);font-size:22px;color:var(--ink);font-weight:600}
+.tlist{display:flex;flex-direction:column;gap:2px}
+.titem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;text-align:left;padding:8px 10px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--ink);cursor:pointer;font:inherit}
+.titem:hover{background:var(--bg)}
+.titem[aria-current="true"]{background:var(--bg);border-color:var(--accent)}
+.titem b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.titem small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.titem .ha{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.robots{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.robots button{font-family:var(--f-mono);font-size:14px;padding:6px 0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.robots button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}
+details[open] summary{margin-bottom:10px}
+details .inner{display:flex;flex-direction:column;gap:10px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.kpi{background:var(--surface);padding:10px 12px;display:flex;flex-direction:column;min-width:0}
+.kpi span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi b{font-family:var(--f-display);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi small{font-size:12px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+th{font-weight:600;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
+th:first-child,td:first-child{text-align:left}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:0}
+.pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:600}
+.pill.mow{background:color-mix(in srgb,var(--mow1) 45%,transparent)}
+.pill.charge{background:color-mix(in srgb,var(--charge) 45%,transparent)}
+.pill.travel{background:color-mix(in srgb,var(--travel) 45%,transparent)}
+.pill.done{border:1px solid var(--line);color:var(--muted)}
+.foot{padding:14px 18px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+.foot .btns .btn{flex:0 0 auto}
+.mapcol{display:flex;flex-direction:column;min-width:0;min-height:0}
+#map{flex:1;min-height:420px;background:#1d241b}
+@media (max-width:900px){#map{height:62vh;flex:none}}
+.ov{position:absolute;left:0;top:0;pointer-events:none;z-index:450}
+.bar{background:var(--surface);border-top:1px solid var(--line);padding:10px 16px 12px;display:flex;flex-direction:column;gap:8px}
+.transport{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.transport .btn{min-width:92px}
+.transport input[type=range]{flex:1;min-width:140px}
+.transport select{width:auto}
+.clock{font-family:var(--f-mono);font-size:13px;color:var(--muted);white-space:nowrap}
+.clock b{color:var(--ink);font-size:17px}
+.gantt{display:flex;flex-direction:column;gap:4px}
+.grow{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:8px}
+.grow .lab{font-family:var(--f-mono);font-size:12px;font-weight:600;white-space:nowrap}
+.track{position:relative;height:16px;background:var(--bg);border-radius:3px;overflow:hidden}
+.seg{position:absolute;top:0;bottom:0}
+.seg.charge{background:repeating-linear-gradient(135deg,var(--charge) 0 5px,color-mix(in srgb,var(--charge) 65%,var(--surface)) 5px 10px)}
+.seg.travel{background:var(--travel)}
+.cursor{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.axis{position:relative;height:16px;margin:0 10px 0 112px;font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.leaflet-container{font-family:var(--f-body)}
+.base-handle{background:transparent;border:0}
+.base-handle div{transform:translate(-50%,-100%);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;background:rgba(0,0,0,.78);color:#fff;font:600 11px var(--f-mono);padding:4px 8px;border-radius:6px;border:2px solid #fff;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.base-handle div::after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.base-handle.dragging div{background:var(--accent);cursor:grabbing}
+.mhead{margin:4px 0 -4px;font:600 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.fleet{display:flex;flex-direction:column;gap:4px}
+.fleet .fr{display:grid;grid-template-columns:34px 1fr 76px;gap:8px;align-items:center;font:600 12px var(--f-mono)}
+.fleet select{padding:5px 8px;font-size:13px}
+.zlist{display:flex;flex-direction:column;gap:8px}
+.zc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.zc.off{opacity:.55}
+.zc .zt{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.zc .zt small{font-weight:400;color:var(--muted)}
+.zc .zt .za{margin-left:auto;font:400 12px var(--f-mono);color:var(--muted)}
+.zc .zi{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--muted);cursor:pointer}
+.zc .zi:hover{color:var(--ink);border-color:var(--muted)}
+.zc .zi.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.zc .zi.del:hover,.zc .zi.del.arm{color:#fff;background:var(--danger);border-color:var(--danger)}
+.zc .zi.del.arm span{font:600 11px var(--f-body)}
+.zc.editing{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.zc .zr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.zc .zr label,.zc .zs label{font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between}
+.zc select,.zc input[type=number]{padding:5px 8px;font-size:13px}
+.zc .dot{width:10px;height:10px;border-radius:2px;flex:none}
+.cost{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.cost table td,.cost table th{padding:5px 4px}
+.cost .tot{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cost .tot div{background:var(--surface);padding:8px 10px}.cost .tot b{display:block;font:600 18px var(--f-display);font-variant-numeric:tabular-nums}.cost .tot span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.cost .note{font-size:11.5px;color:var(--muted);margin:0}
+.zrob{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.zrob span.l{font-size:11.5px;color:var(--muted);margin-right:2px}
+.zrob button{font:600 11px var(--f-mono);padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.zrob button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface))}
+.report-box{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.report-list{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto}
+.report-list label{display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer}
+.report-list small{color:var(--muted)}
+.parcel-tip{font-family:var(--f-mono);font-size:12px}
+[hidden]{display:none!important}
+.cmn-step{background:var(--accent);color:var(--accent-ink);border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;margin-right:6px;vertical-align:1px}
+.packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:6px}
+.pk{border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;background:var(--bg);text-align:left;font:inherit;color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.pk b{font-family:var(--f-display);font-size:14px}.pk span{font-size:12px;color:var(--muted)}
+.pk[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.pk .save{color:var(--accent);font-weight:700}
+.dtotal{display:flex;justify-content:space-between;align-items:baseline;background:var(--brand);color:#fff;border-radius:8px;padding:12px 14px;gap:10px}
+.dtotal span{font-size:13px;opacity:.85}.dtotal b{font-family:var(--f-display);font-size:24px;white-space:nowrap}
+.dtable{width:100%;border-collapse:collapse;font-size:13px}.dtable th,.dtable td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+.dtable th{color:var(--muted);font-weight:600}.dtable .n{text-align:right;font-variant-numeric:tabular-nums}
+.cstatus{border-radius:8px;padding:12px 14px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.cstatus b{font-family:var(--f-display);font-size:16px}
+.cstatus.wait{background:color-mix(in srgb,var(--charge) 18%,var(--surface));border:1px solid var(--charge)}
+.cstatus.ok{background:color-mix(in srgb,var(--accent) 16%,var(--surface));border:1px solid var(--accent)}
+.adminbar{background:#7a3e00;color:#fff;padding:8px 18px;font-family:var(--f-display);letter-spacing:.05em;font-size:13px}
+.linkbox{font-size:12px;word-break:break-all;background:var(--bg);border:1px dashed var(--line);border-radius:6px;padding:8px}
+.btn.big{font-size:16px;padding:12px}
+input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <img class="logo" alt="Novogarden — tontes robotisées" src="data:image/png;base64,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">
+      <h1>Espace communes</h1>
+      <p>Dessinez vos espaces verts sur la vue satellite, choisissez votre pack : le prix s'affiche tout de suite et la tonte se simule sous vos yeux.</p>
+    </div>
+
+    <div class="adminbar" id="adminBar" hidden>MODE NOVOGARDEN — validation de la demande</div>
+    <div class="sec" id="cStatusSec" hidden><div class="cstatus" id="cStatus"></div></div>
+    <div class="sec" id="communeSec">
+      <h2><span><span class="cmn-step">1</span>Votre commune</span></h2>
+      <div class="field"><label for="cCommune">Commune</label><input type="text" id="cCommune" autocomplete="organization" placeholder="Ex. Tinchebray-Bocage"></div>
+      <div class="row2">
+        <div class="field"><label for="cNom">Interlocuteur</label><input type="text" id="cNom" autocomplete="name"></div>
+        <div class="field"><label for="cFonction">Fonction</label><input type="text" id="cFonction" placeholder="Ex. services techniques"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="cMail">E-mail</label><input type="email" id="cMail" autocomplete="email"></div>
+        <div class="field"><label for="cTel">Téléphone</label><input type="tel" id="cTel" autocomplete="tel"></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2><span><span class="cmn-step">2</span>Trouver un espace vert</span></h2>
+      <div class="search">
+        <input type="search" id="q" placeholder="Adresse, lieu-dit, commune…" autocomplete="off" aria-label="Rechercher une adresse">
+        <div class="sugg" id="sugg" hidden></div>
+      </div>
+    </div>
+
+    <div class="sec" id="terrainSec">
+      <h2><span id="tTitle">Nouvel espace vert</span><button class="btn ghost small" id="newBtn" type="button">+ Nouveau</button></h2>
+      <div id="noShape">
+        <p class="hint">Centre la carte sur le terrain, puis :</p>
+        <div class="btns">
+          <button class="btn" type="button" id="parcelBtn" hidden>Cliquer une parcelle</button>
+          <button class="btn" type="button" id="drawBtn">Dessiner le contour</button>
+        </div>
+      </div>
+      <p class="mode" id="modeMsg" hidden></p>
+      <div id="hasShape" hidden>
+        <div class="area" id="areaTxt"></div>
+        <div class="btns">
+          <button class="btn ghost small" type="button" id="editBtn">Modifier les points</button>
+          <button class="btn ghost small" type="button" id="addParcelBtn" hidden>+ Parcelle voisine</button>
+          <button class="btn ghost small" type="button" id="zoneDrawBtn">+ Zone (dessin)</button>
+          <button class="btn ghost small" type="button" id="zoneParcelBtn" hidden>+ Autre zone (parcelle)</button>
+          <button class="btn ghost small" type="button" id="holeBtn">+ Zone d'exclusion</button>
+          <button class="btn ghost small" type="button" id="routeBtn">+ Route de passage</button>
+          <button class="btn ghost small" type="button" id="baseBtn">Placer la base de charge</button>
+          <button class="btn ghost small" type="button" id="resetBtn">Effacer le tracé</button>
+        </div>
+        <div class="field"><label for="tName">Nom</label><input type="text" id="tName" placeholder="Ex. Stade, cimetière, square de la mairie"></div>
+        <div>
+          <div class="field" hidden><label for="tClient">Client</label><input type="text" id="tClient"></div>
+          <div class="field"><label for="tAddr">Adresse</label><input type="text" id="tAddr"></div>
+        </div>
+        <div class="btns">
+          <button class="btn" type="button" id="saveBtn">Enregistrer</button>
+          <button class="btn danger" type="button" id="delBtn" hidden>Supprimer</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2><span><span class="cmn-step">3</span>Vos espaces verts</span> <span class="clock" id="count"></span></h2>
+      <div class="tlist" id="tlist"></div>
+      <button class="btn ghost small" type="button" id="reportBtn" hidden>Générer un rapport</button>
+      <div id="reportBox" class="report-box" hidden>
+        <p class="hint">Coche les terrains à mettre dans le rapport :</p>
+        <div id="reportList" class="report-list"></div>
+        <div class="btns"><button class="btn ghost small" type="button" id="repAll">Tout cocher</button><button class="btn ghost small" type="button" id="repClient">Même client</button></div>
+        <div class="field"><label for="repTitle">Titre du rapport</label><input type="text" id="repTitle" placeholder="Ex. Stade des Closets – Rugby Club Flers"></div>
+        <button class="btn" type="button" id="repGo">Ouvrir le rapport</button>
+      </div>
+    </div>
+
+    <div class="sec" id="devisSec">
+      <h2><span><span class="cmn-step">4</span>Votre pack et votre prix</span></h2>
+      <div class="packs" id="packs"></div>
+      <p class="hint">Nombre de tontes de chaque espace vert sur la saison. Plus le pack est grand, plus la tonte revient moins cher.</p>
+      <div id="devisTbl"></div>
+      <div class="dtotal"><span id="devisLbl">Total</span><b id="devisTot">0 €</b></div>
+      <p class="hint" id="devisNote"></p>
+      <button class="btn big" type="button" id="sendBtn" disabled>Valider ma demande</button>
+      <p class="hint" id="sendMsg"></p>
+    </div>
+
+    <div class="sec" id="adminSec" hidden>
+      <h2>Confirmation Novogarden</h2>
+      <button class="btn big" type="button" id="confirmBtn">Confirmer ce devis</button>
+      <div id="confirmOut" hidden>
+        <p class="hint">Lien de confirmation à envoyer à la commune :</p>
+        <div class="linkbox" id="confLink"></div>
+        <div class="btns"><button class="btn" type="button" id="confMail">Envoyer par mail</button><button class="btn ghost" type="button" id="confCopy">Copier le lien</button></div>
+      </div>
+    </div>
+
+    <div class="sec" id="reglagesSec" hidden>
+      <h2>Réglages</h2>
+      <div class="field"><label>Nombre de robots <output id="nOut">2</output></label><div class="robots" id="robots"></div></div>
+      <div class="fleet" id="fleet"></div>
+      <div class="field">
+        <label>Zones</label>
+        <div id="angles" class="zlist"><p class="hint">Les réglages par zone apparaissent une fois le terrain tracé.</p></div>
+        <button class="btn ghost small" type="button" id="autoAngle">Sens optimal (moins de demi-tours)</button>
+      </div>
+      <div class="field">
+        <label for="cross">Tonte croisée</label>
+        <select id="cross"><option value="off">Désactivée : chaque robot sa part</option><option value="90">Croisée à 90° : 2 passages superposés</option><option value="45">Croisée à 45° : 2 passages superposés</option></select>
+        <p class="hint" id="crossHint" hidden>La moitié des robots tond tout le terrain dans le sens réglé, l'autre moitié repasse partout en travers, en partant de l'autre bout. Avec 1 robot, il enchaîne les deux passages.</p>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="speed">Vitesse <span class="u">m/s</span></label><input type="number" id="speed" min="0.3" max="1" step="0.05" value="0.6"></div>
+        <div class="field"><label for="overlap">Recouvrement <span class="u">%</span></label><input type="number" id="overlap" min="0" max="50" step="5" value="10"></div>
+      </div>
+      <div class="field"><label for="reserve">Retour à la base sous <span class="u">% batterie</span></label><input type="number" id="reserve" min="5" max="50" step="5" value="20"></div>
+      <p class="mhead">Robot MK II</p>
+      <div class="field"><label for="mk2Run">Autonomie <span class="u">min</span></label><input type="number" id="mk2Run" min="30" max="300" step="5" value="180"></div>
+      <div class="row3"><div class="field"><label for="mk2R10">Recharge 10 A <span class="u">min</span></label><input type="number" id="mk2R10" min="10" max="900" step="5" value="100"></div>
+        <div class="field"><label for="mk2R5">5 A</label><input type="number" id="mk2R5" min="10" max="900" step="5" value="190"></div>
+        <div class="field"><label for="mk2R2">2 A</label><input type="number" id="mk2R2" min="10" max="900" step="5" value="400"></div></div>
+      <p class="mhead">Robot MK I</p>
+      <div class="field"><label for="mk1Run">Autonomie <span class="u">min</span></label><input type="number" id="mk1Run" min="30" max="300" step="5" value="120"></div>
+      <div class="row3"><div class="field"><label for="mk1R10">Recharge 10 A <span class="u">min</span></label><input type="number" id="mk1R10" min="10" max="900" step="5" value="70"></div>
+        <div class="field"><label for="mk1R5">5 A</label><input type="number" id="mk1R5" min="10" max="900" step="5" value="130"></div>
+        <div class="field"><label for="mk1R2">2 A</label><input type="number" id="mk1R2" min="10" max="900" step="5" value="270"></div></div>
+      <p class="hint">Recharge = temps pour repasser du seuil de retour à 100 %. Le chargeur de chaque robot se choisit plus haut, à côté de son modèle. Ajuste ces durées avec ce que tu mesures sur tes robots.</p>
+      <details><summary>Réglages avancés</summary><div class="inner">
+        <div class="row2">
+          <div class="field"><label for="turn">Demi-tour <span class="u">s</span></label><input type="number" id="turn" min="0" max="60" value="8"></div>
+          <div class="field"><label for="travel">Accostage <span class="u">min</span></label><input type="number" id="travel" min="0" max="15" step="0.5" value="1"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="start">Heure de départ</label><input type="number" id="start" min="0" max="23" value="8"></div>
+          <div class="field"><label for="win">Plage / jour <span class="u">h</span></label><input type="number" id="win" min="2" max="24" value="10"></div>
+        </div>
+      </div></details>
+    </div>
+
+    <div class="sec" id="results" hidden>
+      <h2>Résultat</h2>
+      <div class="kpis" id="kpis"></div>
+      <table id="tbl"></table>
+      <h2 style="margin-top:6px" hidden>Estimation tarifaire</h2>
+      <div class="field" hidden><label for="tpy">Tontes par an <span class="u">pour le total annuel</span></label><input type="number" id="tpy" min="1" max="120" step="1" value="30"></div>
+      <div id="cost" class="cost" hidden></div>
+    </div>
+
+    <div class="foot">
+      <div class="btns">
+        <button class="btn ghost small" type="button" id="exportBtn" hidden>Exporter la base</button>
+        <label class="btn ghost small" for="importFile" style="cursor:pointer" hidden>Importer</label>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+      <span>Vos espaces verts sont gardés dans ce navigateur. Novogarden · 06 35 58 47 00 · contact@novogardenhub.com</span>
+      <span>Orthophotos © IGN – Géoplateforme, Licence Ouverte Etalab 2.0. Robots Novogarden MK I et MK II : coupe 40,6 cm, 0,3 à 1 m/s ; autonomie et recharge réglables par modèle et par chargeur.</span>
+    </div>
+  </aside>
+
+  <div class="mapcol">
+    <div id="map"></div>
+    <div class="bar">
+      <div class="transport">
+        <button class="btn" id="play" type="button">Lancer</button>
+        <input type="range" id="t" min="0" max="1000" value="0" aria-label="Avancement">
+        <select id="pace" aria-label="Vitesse de lecture"><option value="40">Lente</option><option value="20" selected>Normale</option><option value="8">Rapide</option></select>
+        <span class="clock">Heure <b id="clock">--:--</b></span>
+      </div>
+      <div class="gantt" id="gantt"></div>
+      <div class="legend">
+        <span><i style="background:var(--mow1)"></i>Tondu</span><span><i style="background:var(--charge)"></i>Recharge</span><span><i style="background:var(--travel)"></i>Trajet base</span>
+        <span>Traits fins : prochaines bandes · BASE : bornes de charge (à faire glisser) · rouge : zone d'exclusion</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+const COLORS=['#ff7a1a','#22d3ee','#f472b6','#facc15','#a78bfa','#f8fafc','#60a5fa','#fb7185'];
+// couleurs des zones (différentes de celles des robots)
+const ZCOL=['#84e05a','#2dd4bf','#c084fc','#fde047','#38bdf8','#f87171','#bef264','#e879f9'];
+const CUT=0.406, STORE='novogarden-communes-terrains-v1';
+const $=id=>document.getElementById(id);
+const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0};
+const fmt=(x,d=0)=>Number(x).toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const hm=m=>{m=Math.round(m);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+const clock=m=>{const tot=Math.round(num('start')*60+m);const d=Math.floor(tot/1440),r=tot%1440;return String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0')+(d?' (J+'+d+')':'')};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ringArea=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}return Math.abs(a)/2};
+
+// ---------- carte ----------
+const WMTS='https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+const map=L.map('map',{maxZoom:21,zoomSnap:0.5}).setView([48.6958,-0.5752],16);window.ngMap=map;
+const ORTHO=WMTS+'&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg';
+// couche de secours basse résolution sous la couche nette : bouche les tuiles qui ne chargent pas
+L.tileLayer(ORTHO,{maxNativeZoom:16,maxZoom:21,zIndex:0}).addTo(map);
+const ortho=L.tileLayer(ORTHO,{maxNativeZoom:19,maxZoom:21,zIndex:1,attribution:'© <a href="https://geoservices.ign.fr" target="_blank">IGN – Géoplateforme</a>'}).addTo(map);
+// une tuile en échec est redemandée jusqu'à 2 fois
+ortho.on('tileerror',e=>{const t=e.tile,n=+(t.dataset.retry||0);if(n>=2)return;t.dataset.retry=n+1;
+  setTimeout(()=>{t.src=t.src.replace(/&_r=\d+/,'')+'&_r='+Date.now()},700*(n+1))});
+const cada=L.tileLayer(WMTS+'&LAYER=CADASTRALPARCELS.PARCELLAIRE_EXPRESS&STYLE=PCI%20vecteur&FORMAT=image/png',{maxNativeZoom:19,maxZoom:21,opacity:.85});
+// cadastre retiré (inutile pour Novogarden)
+L.control.scale({imperial:false}).addTo(map);
+try{map.pm.setLang('fr')}catch(e){}
+const ov=document.createElement('canvas');ov.className='ov';map.getContainer().appendChild(ov);const ctx=ov.getContext('2d');
+function sizeOv(){const s=map.getSize(),d=window.devicePixelRatio||1;ov.width=s.x*d;ov.height=s.y*d;ov.style.width=s.x+'px';ov.style.height=s.y+'px'}
+sizeOv();map.on('resize',()=>{sizeOv();draw()});map.on('move zoom zoomend moveend',()=>draw());
+
+// ---------- état ----------
+let terrains=[];try{terrains=JSON.parse(localStorage.getItem(STORE)||'[]')}catch(e){terrains=[]}
+function persist(){try{localStorage.setItem(STORE,JSON.stringify(terrains))}catch(e){mode('Enregistrement impossible dans ce navigateur. Utilise « Exporter la base ».',true)}}
+let cur=blank(), outerLayer=null, extraLayers=[], holeLayers=[], routeLayers=[], drawKind=null, editing=false, parcelMode=null, angles=[];
+function blank(){return {id:null,name:'',client:'',address:'',outer:null,extra:[],holes:[],routes:[],base:null,settings:null}}
+
+const shapeStyle={color:'#ffffff',weight:2,fill:false};
+const holeStyle={color:'#ef4444',weight:2,fillColor:'#ef4444',fillOpacity:.25,dashArray:'5 4'};
+function llOf(layer){const r=layer.getLatLngs();const ring=Array.isArray(r[0])?r[0]:r;return ring.map(p=>[p.lat,p.lng])}
+function setOuter(ll){if(outerLayer){outerLayer.off();map.removeLayer(outerLayer)}cur.outer=ll;
+  if(ll){outerLayer=L.polygon(ll,shapeStyle).addTo(map);outerLayer.on('pm:edit pm:markerdragend pm:vertexremoved',()=>{cur.outer=llOf(outerLayer);changed()})}else outerLayer=null}
+function addHole(ll){const lay=L.polygon(ll,holeStyle).addTo(map);holeLayers.push(lay);cur.holes=holeLayers.map(llOf);
+  lay.on('pm:edit pm:markerdragend pm:vertexremoved',()=>{cur.holes=holeLayers.map(llOf);changed()});
+  lay.on('click',e=>{if(!editing)return;L.DomEvent.stop(e);map.removeLayer(lay);holeLayers=holeLayers.filter(h=>h!==lay);cur.holes=holeLayers.map(llOf);changed()})}
+function addExtra(ll){const lay=L.polygon(ll,shapeStyle).addTo(map);extraLayers.push(lay);cur.extra=extraLayers.map(llOf);
+  lay.on('pm:edit pm:markerdragend pm:vertexremoved',()=>{cur.extra=extraLayers.map(llOf);changed()});
+  lay.on('click',e=>{if(!editing)return;L.DomEvent.stop(e);const k=extraLayers.indexOf(lay);map.removeLayer(lay);extraLayers.splice(k,1);angles.splice(k+1,1);zopts.splice(k+1,1);cur.extra=extraLayers.map(llOf);changed()})}
+const routeStyle={color:'#facc15',weight:5,opacity:.95,dashArray:'10 7',lineCap:'round'};
+function addRoute(ll){if(!ll||ll.length<2)return;const lay=L.polyline(ll,routeStyle).addTo(map);routeLayers.push(lay);cur.routes=routeLayers.map(llOf);
+  lay.bindTooltip('Route de passage (le robot circule sans tondre)',{sticky:true});
+  lay.on('pm:edit pm:markerdragend pm:vertexremoved',()=>{cur.routes=routeLayers.map(llOf);changed()});
+  lay.on('click',e=>{if(!editing)return;L.DomEvent.stop(e);map.removeLayer(lay);routeLayers=routeLayers.filter(h=>h!==lay);cur.routes=routeLayers.map(llOf);changed()})}
+function allBounds(){return L.featureGroup([outerLayer,...extraLayers,...routeLayers].filter(Boolean)).getBounds()}
+function clearShapes(){zEdit=-1;zDelArm=-1;setOuter(null);extraLayers.forEach(h=>map.removeLayer(h));extraLayers=[];cur.extra=[];holeLayers.forEach(h=>map.removeLayer(h));holeLayers=[];cur.holes=[];routeLayers.forEach(h=>map.removeLayer(h));routeLayers=[];cur.routes=[];angles=[];setEditing(false)}
+
+map.on('pm:create',e=>{const ll=llOf(e.layer);map.removeLayer(e.layer);
+  if(drawKind==='hole')addHole(ll);else if(drawKind==='route')addRoute(ll);else if(drawKind==='extra'&&cur.outer)addExtra(ll);else setOuter(ll);drawKind=null;mode('');changed()});
+map.on('pm:drawend',()=>{if(drawKind){drawKind=null;mode('')}});
+
+function mode(t,err){const m=$('modeMsg');m.hidden=!t;m.textContent=t||'';m.className='mode'+(err?' err':'')}
+function setEditing(on){editing=on;[outerLayer,...extraLayers,...holeLayers,...routeLayers].forEach(l=>{if(l&&l.pm){on?l.pm.enable({allowSelfIntersection:false,snappable:true}):l.pm.disable()}});
+  $('editBtn').classList.toggle('on',on);$('editBtn').textContent=on?'Terminer la modification':'Modifier les points';
+  if(on)mode('Fais glisser les points, clique un point du milieu pour en ajouter, clic droit sur un point pour le supprimer. Un clic sur une zone rouge, une zone ajoutée ou une route la supprime.');else if(!parcelMode&&!drawKind)mode('')}
+
+// ---------- recherche d'adresse ----------
+let qt=null;
+$('q').addEventListener('input',()=>{clearTimeout(qt);const v=$('q').value.trim();if(v.length<3){$('sugg').hidden=true;return}
+  qt=setTimeout(async()=>{try{const r=await fetch('https://data.geopf.fr/geocodage/search?limit=6&q='+encodeURIComponent(v));const j=await r.json();
+    const f=j.features||[];$('sugg').innerHTML=f.map((x,i)=>'<button type="button" data-i="'+i+'">'+esc(x.properties.name||x.properties.label)+'<small>'+esc((x.properties.postcode||'')+' '+(x.properties.city||'')+' · '+(x.properties.context||''))+'</small></button>').join('')||'<button type="button" disabled>Aucun résultat</button>';
+    $('sugg').hidden=false;$('sugg').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const x=f[+b.dataset.i];const c=x.geometry.coordinates;
+      map.setView([c[1],c[0]],x.properties.type==='municipality'?15:18.5);$('sugg').hidden=true;$('q').value=x.properties.label;if(!cur.id&&!$('tAddr').value)$('tAddr').value=x.properties.label}}
+  catch(e){$('sugg').innerHTML='<button type="button" disabled>Recherche indisponible (connexion ?)</button>';$('sugg').hidden=false}},300)});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('sugg').hidden=true});
+
+// ---------- parcelles ----------
+async function fetchParcel(latlng){
+  const geom=JSON.stringify({type:'Point',coordinates:[latlng.lng,latlng.lat]});
+  const r=await fetch('https://apicarto.ign.fr/api/cadastre/parcelle?geom='+encodeURIComponent(geom));const j=await r.json();
+  const f=(j.features||[])[0];if(!f)return null;let polys=f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[f.geometry.coordinates];
+  const clean=r=>{r=r.map(c=>[c[1],c[0]]);if(r.length>3&&r[0][0]===r[r.length-1][0]&&r[0][1]===r[r.length-1][1])r.pop();return r};
+  let best=null,ba=-1;polys.forEach(p=>{const ring=clean(p[0]);const a=ringArea(ring.map(c=>[c[1]*73000,c[0]*111000]));if(a>ba){ba=a;best=p}});
+  // les enclaves (étang, autre parcelle au milieu) deviennent des zones d'exclusion
+  return {ring:clean(best[0]),holes:best.slice(1).map(clean).filter(h=>h.length>=3),props:f.properties}}
+function startParcel(kind){parcelMode=kind;if(!map.hasLayer(cada))cada.addTo(map);map.getContainer().style.cursor='crosshair';
+  mode(kind==='add'?'Clique la parcelle voisine à ajouter. Elle est fusionnée si elle touche le terrain.':kind==='zone'?'Clique la parcelle de l\u2019autre zone de tonte (elle peut être séparée de la première).':'Cliquez dans la parcelle à tondre.')}
+let baseMode=false;
+$('baseBtn').onclick=()=>{parcelMode=null;baseMode=true;map.getContainer().style.cursor='crosshair';mode('Clique l\u2019endroit des bornes de charge, ou fais glisser l\u2019étiquette BASE sur la carte : elle suit le bord de pelouse le plus proche.')};
+map.on('click',e=>{if(!baseMode||!cur.outer)return;baseMode=false;map.getContainer().style.cursor='';const g=geo();
+  cur.base=O.toLL(snapBase(O.toM([e.latlng.lat,e.latlng.lng]),g));mode(cur.id?'Base de charge déplacée. Clique « Mettre à jour » pour la garder.':'Base de charge placée.');changed()});
+map.on('click',async e=>{if(!parcelMode)return;const kind=parcelMode;parcelMode=null;map.getContainer().style.cursor='';mode('Recherche de la parcelle…');
+  try{const p=await fetchParcel(e.latlng);if(!p){mode('Aucune parcelle à cet endroit.',true);return}
+    const info='Parcelle '+p.props.section+' '+p.props.numero+' ('+p.props.nom_com+'), '+fmt((p.props.contenance||0)/10000,2)+' ha cadastrés';const nh=(p.holes||[]).length;
+    if(kind==='zone'&&cur.outer){addExtra(p.ring);(p.holes||[]).forEach(addHole)}
+    else if(kind==='add'&&cur.outer){const m=mergeRings(cur.outer,p.ring);if(!m){mode('Cette parcelle ne touche pas le terrain : impossible de fusionner.',true);return}setOuter(m);(p.holes||[]).forEach(addHole)}
+    else{clearShapes();setOuter(p.ring);(p.holes||[]).forEach(addHole);if(!cur.name&&!$('tName').value)$('tName').value='Parcelle '+p.props.section+' '+p.props.numero}
+    if(outerLayer)map.fitBounds(allBounds(),{padding:[40,40],maxZoom:20});mode(info+(nh?', '+nh+' enclave'+(nh>1?'s':'')+' exclue'+(nh>1?'s':'')+' automatiquement':'')+'. Retire la maison et les massifs avec « + Zone d’exclusion ».');changed()}
+  catch(err){mode('Cadastre indisponible pour le moment (connexion ?).',true)}});
+// fusion de deux anneaux qui partagent des sommets (parcelles contiguës)
+function mergeRings(a,b){
+  const key=p=>p[0].toFixed(6)+','+p[1].toFixed(6);const near=(p,q)=>Math.abs(p[0]-q[0])<2e-6&&Math.abs(p[1]-q[1])<3e-6;
+  const edges=new Map();const add=(r)=>{for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];const k1=key(p)+'|'+key(q),k2=key(q)+'|'+key(p);
+    if(edges.has(k2))edges.delete(k2);else edges.set(k1,[p,q])}};
+  // aligne les sommets de b sur ceux de a quand ils sont quasi identiques
+  const bb=b.map(p=>a.find(q=>near(p,q))||p);
+  if(!bb.some(p=>a.some(q=>q===p)))return null;
+  // orientation commune
+  const sgn=r=>{let s=0;for(let i=0;i<r.length;i++){const q=r[(i+1)%r.length];s+=r[i][1]*q[0]-q[1]*r[i][0]}return Math.sign(s)};
+  const A=sgn(a)>0?a:[...a].reverse(),B=sgn(bb)>0?bb:[...bb].reverse();add(A);add(B);
+  const next=new Map();edges.forEach(([p,q])=>next.set(key(p),q));if(!next.size)return null;
+  const start=[...edges.values()][0][0];const out=[start];let p=start,guard=0;
+  while(guard++<5000){const q=next.get(key(p));if(!q)return null;if(key(q)===key(start))break;out.push(q);p=q}
+  return out.length>=3?out:null}
+
+// ---------- boutons terrain ----------
+$('parcelBtn').onclick=()=>startParcel('new');
+$('addParcelBtn').onclick=()=>startParcel('add');
+$('drawBtn').onclick=()=>{drawKind='outer';map.pm.enableDraw('Polygon',{snappable:true,templineStyle:{color:'#b6e35f'},hintlineStyle:{color:'#b6e35f',dashArray:'5 5'},pathOptions:shapeStyle});mode('Clique les coins de la pelouse, puis le premier point pour fermer.')};
+$('zoneDrawBtn').onclick=()=>{drawKind='extra';map.pm.enableDraw('Polygon',{snappable:true,templineStyle:{color:'#b6e35f'},hintlineStyle:{color:'#b6e35f',dashArray:'5 5'},pathOptions:shapeStyle});mode('Dessine une zone de tonte. Si tu la traces à l\u2019intérieur d\u2019une autre (un terrain dans ses abords), elle est retirée de la grande zone et tondue à part, avec son propre sens.')};
+$('routeBtn').onclick=()=>{drawKind='route';map.pm.enableDraw('Line',{snappable:true,templineStyle:{color:'#facc15'},hintlineStyle:{color:'#facc15',dashArray:'5 5'},pathOptions:routeStyle});mode('Trace le chemin que le robot peut emprunter sans tondre (allée, passage entre deux zones…) : clique chaque point, puis reclique le dernier pour terminer.')};
+$('zoneParcelBtn').onclick=()=>startParcel('zone');
+$('holeBtn').onclick=()=>{drawKind='hole';map.pm.enableDraw('Polygon',{snappable:true,pathOptions:holeStyle,templineStyle:{color:'#ef4444'},hintlineStyle:{color:'#ef4444',dashArray:'5 5'}});mode('Dessine la zone à ne pas tondre (maison, massif, potager…).')};
+$('editBtn').onclick=()=>setEditing(!editing);
+$('resetBtn').onclick=()=>{clearShapes();cur.base=null;mode('');changed()};
+$('newBtn').onclick=()=>{clearShapes();cur=blank();['tName','tClient','tAddr'].forEach(i=>$(i).value='');mode('');renderTerrain();changed();renderList()};
+$('saveBtn').onclick=()=>{if(!cur.outer)return;const name=$('tName').value.trim();if(!name){mode('Donnez un nom à cet espace vert (ex. « Stade ») avant d’enregistrer.',true);$('tName').focus();return}
+  const rec={id:cur.id||('t'+Date.now().toString(36)),name,client:$('tClient').value.trim(),address:$('tAddr').value.trim(),outer:cur.outer,extra:cur.extra||[],holes:cur.holes,routes:cur.routes||[],base:cur.base||null,area:netArea(),settings:readSettings(),
+    center:allBounds().getCenter(),updatedAt:Date.now()};
+  const i=terrains.findIndex(t=>t.id===rec.id);if(i>=0)terrains[i]=Object.assign(terrains[i],rec);else{rec.createdAt=Date.now();terrains.unshift(rec)}
+  cur.id=rec.id;persist();setEditing(false);renderList();renderTerrain();mode('Espace vert enregistré. Il apparaît dans la liste et dans votre prix.')};
+let delArm=false;
+$('delBtn').onclick=()=>{if(!delArm){delArm=true;$('delBtn').textContent='Confirmer la suppression';setTimeout(()=>{delArm=false;$('delBtn').textContent='Supprimer'},4000);return}
+  terrains=terrains.filter(t=>t.id!==cur.id);persist();delArm=false;$('delBtn').textContent='Supprimer';$('newBtn').click()};
+
+function openTerrain(t){clearShapes();cur=JSON.parse(JSON.stringify(t));const holes=cur.holes||[],extra=cur.extra||[],routes=cur.routes||[];cur.holes=[];cur.extra=[];cur.routes=[];setOuter(cur.outer);extra.forEach(addExtra);holes.forEach(addHole);routes.forEach(addRoute);
+  $('tName').value=t.name;$('tClient').value=t.client||'';$('tAddr').value=t.address||'';
+  if(t.settings)applySettings(t.settings);map.fitBounds(allBounds(),{padding:[30,30],maxZoom:20});mode('');renderTerrain();renderList();changed(true)}
+function renderTerrain(){const has=!!cur.outer;$('noShape').hidden=has;$('hasShape').hidden=!has;$('delBtn').hidden=!cur.id;
+  $('tTitle').textContent=cur.id?'Terrain enregistré':'Nouveau terrain';$('saveBtn').textContent=cur.id?'Mettre à jour':'Enregistrer';
+  if(has){const g=geo();$('areaTxt').innerHTML='<b>'+fmt(g.area)+' m²</b> · '+fmt(g.area/10000,2)+' ha à tondre'+(g.zones.length>1?' · '+g.zones.length+' zones'+(g.zones.some(z=>z.parent>=0)?' (dont '+g.zones.filter(z=>z.parent>=0).length+' imbriquée'+(g.zones.filter(z=>z.parent>=0).length>1?'s':'')+')':''):'')+(g.routes.length?' · '+g.routes.length+' route'+(g.routes.length>1?'s':'')+' de passage':'')+(cur.holes.length?' · '+cur.holes.length+' exclusion'+(cur.holes.length>1?'s':''):'')+'<br>Base de charge : '+(cur.base?'placée':'automatique (bouton « Placer la base » pour la choisir)')}}
+function renderList(){$('count').textContent=terrains.length||'';
+  $('tlist').innerHTML=terrains.length?terrains.map(t=>'<button type="button" class="titem" data-id="'+t.id+'" aria-current="'+(t.id===cur.id)+'"><b>'+esc(t.name)+'</b><span class="ha">'+fmt((t.area||0)/10000,2)+' ha</span><small>'+esc(t.client||t.address||'Sans client')+'</small></button>').join(''):'<p class="hint">Aucun espace vert enregistré. Cherchez un lieu, dessinez le contour, nommez-le puis « Enregistrer ».</p>'}
+$('tlist').onclick=e=>{const b=e.target.closest('.titem');if(!b)return;const t=terrains.find(x=>x.id===b.dataset.id);if(t)openTerrain(t)};
+
+// export / import
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'novogarden-simulateur',version:1,exportedAt:new Date().toISOString(),terrains},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='terrains-novogarden-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.terrains;let n=0;
+  (list||[]).forEach(t=>{if(!t||!t.outer)return;const i=terrains.findIndex(x=>x.id===t.id);if(i>=0)terrains[i]=t;else terrains.push(t);n++});persist();renderList();mode(n+' terrain(s) importé(s).')}
+  catch(err){mode('Fichier non reconnu.',true)}e.target.value=''};
+
+// ---------- réglages ----------
+let N=2;const rb=$('robots');
+for(let i=1;i<=8;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.onclick=()=>{setN(i);changed(true)};rb.appendChild(b)}
+// flotte : un modèle par robot (One Plus ou One standard), chacun avec son autonomie et sa recharge
+let models=[],zopts=[];
+// modèle de robot + chargeur, codés « mk2-10 », « mk1-5 »… (anciennes valeurs « plus » / « one » reconnues)
+function normModel(k){if(k==='plus')return 'mk2-10';if(k==='one')return 'mk1-5';return /^mk[12]-(10|5|2)$/.test(k||'')?k:'mk2-10'}
+function mParts(k){const [m,a]=normModel(k).split('-');return {m,a:+a}}
+function mName(k){const {m,a}=mParts(k);return (m==='mk1'?'Robot MK I':'Robot MK II')+' · '+a+' A'}
+function mShort(k){const {m,a}=mParts(k);return (m==='mk1'?'MK I':'MK II')+' '+a+'A'}
+const MODELS=new Proxy({},{get:(_,k)=>({name:mName(k),short:mShort(k)})});
+function modelSpec(k){const {m,a}=mParts(k);return {runtime:Math.max(20,num(m+'Run')),recharge:Math.max(1,num(m+'R'+a))}}
+function renderFleet(){while(models.length<N)models.push('mk2-10');models=models.map(normModel);
+  $('fleet').innerHTML=Array.from({length:N},(_,i)=>{const {m,a}=mParts(models[i]);return '<div class="fr"><span><i class="dot" style="background:'+COLORS[i]+'"></i>R'+(i+1)+'</span>'+
+    '<select data-r="'+i+'" data-f="m" aria-label="Modèle du robot '+(i+1)+'"><option value="mk2"'+(m==='mk2'?' selected':'')+'>Robot MK II</option><option value="mk1"'+(m==='mk1'?' selected':'')+'>Robot MK I</option></select>'+
+    '<select data-r="'+i+'" data-f="a" aria-label="Chargeur du robot '+(i+1)+'">'+[10,5,2].map(v=>'<option value="'+v+'"'+(a===v?' selected':'')+'>'+v+' A</option>').join('')+'</select></div>'}).join('')}
+$('fleet').addEventListener('change',e=>{const i=+e.target.dataset.r;if(isNaN(i))return;const pr=mParts(models[i]);if(e.target.dataset.f==='m')pr.m=e.target.value;else pr.a=+e.target.value;models[i]=pr.m+'-'+pr.a;changed(true)});
+function setN(i){N=i;[...rb.children].forEach((c,k)=>c.setAttribute('aria-pressed',k+1===N));$('nOut').textContent=N;renderFleet()}setN(2);
+const KEYS=['cross','tpy','mk2Run','mk2R10','mk2R5','mk2R2','mk1Run','mk1R10','mk1R5','mk1R2','speed','overlap','reserve','turn','travel','start','win'];
+function readSettings(){const s={robots:N,angles:angles.slice(),zopts:zopts.map(o=>Object.assign({},o)),models:models.slice(0,N)};KEYS.forEach(k=>s[k]=k==='cross'?$(k).value:num(k));return s}
+function applySettings(s){s=Object.assign({},s);if(s.mk2Run==null&&s.runtime!=null){s.mk2Run=s.runtime;if(s.recharge!=null)s['mk2R'+(s.charger||10)]=s.recharge}if(s.mk1Run==null&&s.oneRuntime!=null){s.mk1Run=s.oneRuntime;if(s.oneRecharge!=null)s.mk1R5=s.oneRecharge}
+  if(Array.isArray(s.models))s.models=s.models.map(k=>k==='plus'?'mk2-'+(s.charger||10):normModel(k));
+  KEYS.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(!['off','90','45'].includes($('cross').value))$('cross').value='off';angles=Array.isArray(s.angles)?s.angles.slice():(s.angle!=null?[s.angle]:[]);zopts=Array.isArray(s.zopts)?s.zopts.map(o=>Object.assign({on:true,passes:1,height:50,robots:null},o)):[];models=Array.isArray(s.models)?s.models.slice():[];if(s.robots)setN(s.robots)}
+KEYS.forEach(k=>$(k).addEventListener(k==='cross'?'change':'input',()=>changed(true)));
+// un sens de tonte par zone ; une nouvelle zone reçoit son sens optimal
+// grille tarifaire Novogarden (TTC, flyer V9) : prix d'une tonte selon la surface ; au-delà de 7 000 m², prolongée au prix au m² de la dernière tranche
+const GRID={tr:[500,1500,3000,7000],solo:[29.9,39,49,67],ess:[130,175,220,265],ser:[232,312,392,472]};
+function tontePrice(area,pack){if(area<=0)return 0;const i=GRID.tr.findIndex(t=>area<=t);const base=pack==='ess'?GRID.ess.map(v=>v/5):pack==='ser'?GRID.ser.map(v=>v/10):GRID.solo;
+  return i>=0?base[i]:base[3]*area/7000}
+function estimateCost(g,zo,tpy){const lines=[];let extrap=false;
+  g.zones.forEach((z,k)=>{const o=zo[k]||{on:true,passes:1};if(!o.on||z.area<1)return;const n=Math.max(1,o.passes|0);if(z.area>7000)extrap=true;
+    lines.push({k,area:z.area,passes:n,solo:tontePrice(z.area,'solo')*n,ess:tontePrice(z.area,'ess')*n,ser:tontePrice(z.area,'ser')*n})});
+  const sumk=f=>lines.reduce((a,l)=>a+l[f],0);const c={lines,extrap,solo:sumk('solo'),ess:sumk('ess'),ser:sumk('ser'),tpy:Math.max(1,tpy|0)};c.year=c.ser*c.tpy;return c}
+const eur=v=>v.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:v<1000?2:0,maximumFractionDigits:v<1000?2:0});
+function costHTML(c,compact){if(!c.lines.length)return '<p class="note">Aucune zone active.</p>';
+  return '<table><tr><th>Zone</th><th class="n">Surface</th><th class="n">Solo</th><th class="n">Essentiel</th><th class="n">Sérénité</th></tr>'+
+    c.lines.map(l=>'<tr><td>Z'+(l.k+1)+(l.passes>1?' ×'+l.passes:'')+'</td><td class="n">'+fmt(l.area)+' m²</td><td class="n">'+eur(l.solo)+'</td><td class="n">'+eur(l.ess)+'</td><td class="n">'+eur(l.ser)+'</td></tr>').join('')+
+    '<tr><td><b>Par tonte</b></td><td></td><td class="n"><b>'+eur(c.solo)+'</b></td><td class="n"><b>'+eur(c.ess)+'</b></td><td class="n"><b>'+eur(c.ser)+'</b></td></tr></table>'+
+    '<div class="tot"><div><span>Pack Sérénité, par tonte</span><b>'+eur(c.ser)+'</b></div><div><span>'+c.tpy+' tontes / an</span><b>'+eur(c.year)+'</b></div></div>'+
+    '<p class="note">Prix TTC de ta grille, zone par zone (chaque passage compte comme une tonte). Essentiel = pack 5 ramené à la tonte, Sérénité = pack 10 ramené à la tonte.'+(c.extrap?' Zones de plus de 7 000 m² : la grille dit « sur devis », le prix est prolongé au m² de la tranche 3 000–7 000 m².':'')+'</p>'}
+// crayon : modifier le contour d'une seule zone ; poubelle : supprimer la zone (deuxième clic pour confirmer)
+let zEdit=-1,zDelArm=-1,zDelT=null;
+function zoneLayer(k){return k===0?outerLayer:extraLayers[k-1]}
+function editZone(k){[outerLayer,...extraLayers].forEach(l=>l&&l.pm&&l.pm.disable());if(editing)setEditing(false);
+  if(zEdit===k){zEdit=-1;mode('');}else{const l=zoneLayer(k);if(!l)return;zEdit=k;l.pm.enable({allowSelfIntersection:false,snappable:true});map.fitBounds(l.getBounds(),{padding:[40,40],maxZoom:20});
+    mode('Zone '+(k+1)+' : fais glisser les points, clique un point du milieu pour en ajouter, clic droit sur un point pour le supprimer. Reclique le crayon pour terminer.')}
+  $('angles').dataset.key='';renderAngles(geo())}
+function deleteZone(k){clearTimeout(zDelT);
+  if(zDelArm!==k){zDelArm=k;$('angles').dataset.key='';renderAngles(geo());zDelT=setTimeout(()=>{zDelArm=-1;$('angles').dataset.key='';renderAngles(geo())},4000);return}
+  zDelArm=-1;if(zEdit>=0){const l=zoneLayer(zEdit);l&&l.pm&&l.pm.disable();zEdit=-1}
+  if(k===0&&!extraLayers.length){$('resetBtn').click();return}
+  if(k===0){const nl=extraLayers.shift();const ll=llOf(nl);map.removeLayer(nl);setOuter(ll)}else{const l=extraLayers[k-1];map.removeLayer(l);extraLayers.splice(k-1,1)}
+  cur.extra=extraLayers.map(llOf);angles.splice(k,1);zopts.splice(k,1);mode('Zone '+(k+1)+' supprimée.'+(cur.id?' Clique « Mettre à jour » pour l\u2019enregistrer.':''));$('angles').dataset.key='';changed(true)}
+$('angles').addEventListener('click',e=>{const b=e.target.closest('[data-zact]');if(!b)return;const k=+b.dataset.z;if(b.dataset.zact==='edit')editZone(k);else deleteZone(k)});
+function syncAngles(g){if(!g.outer){angles=[];zopts=[];return}g.zones.forEach((z,k)=>{if(angles[k]==null)angles[k]=bestAngle(z.rings);if(!zopts[k])zopts[k]={on:true,passes:1,height:50,robots:null}});angles.length=g.zones.length;zopts.length=g.zones.length}
+function renderAngles(g){const box=$('angles');if(!g.outer){box.innerHTML='<p class="hint">Les réglages par zone apparaissent une fois le terrain tracé.</p>';box.dataset.key='';return}
+  const key=zEdit+'|'+zDelArm+'|'+N+'#'+g.zones.map((z,k)=>Math.round(z.area)+'|'+z.parent).join(',')+'#'+angles.join(',')+'#'+JSON.stringify(zopts);if(box.dataset.key===key)return;box.dataset.key=key;
+  box.innerHTML=g.zones.map((z,k)=>{const o=zopts[k];return '<div class="zc'+(o.on?'':' off')+(zEdit===k?' editing':'')+'"><div class="zt"><input type="checkbox" id="zon'+k+'"'+(o.on?' checked':'')+' aria-label="Tondre la zone '+(k+1)+'"><i class="dot" style="background:'+ZCOL[k%ZCOL.length]+'"></i><label for="zon'+k+'">Zone '+(k+1)+(z.parent>=0?' <small>dans zone '+(z.parent+1)+'</small>':'')+'</label><span class="za">'+fmt(z.area)+' m²</span>'+
+    '<button type="button" class="zi'+(zEdit===k?' on':'')+'" data-zact="edit" data-z="'+k+'" title="Modifier le contour de la zone" aria-label="Modifier la zone '+(k+1)+'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'+
+    '<button type="button" class="zi del'+(zDelArm===k?' arm':'')+'" data-zact="del" data-z="'+k+'" title="'+(zDelArm===k?'Cliquer encore pour supprimer':'Supprimer la zone')+'" aria-label="Supprimer la zone '+(k+1)+'">'+(zDelArm===k?'<span>Supprimer ?</span>':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>')+'</button></div>'+
+    '<div class="zr"><div><label for="zpa'+k+'">Passages</label><select id="zpa'+k+'">'+[1,2,3,4].map(n=>'<option value="'+n+'"'+(o.passes===n?' selected':'')+'>'+n+(n>1?' passages':' passage')+'</option>').join('')+'</select></div>'+
+    '<div><label for="zht'+k+'">Hauteur de coupe <span>mm</span></label><input type="number" id="zht'+k+'" min="30" max="100" step="5" value="'+o.height+'"></div></div>'+
+    '<div class="zrob" data-z="'+k+'"><span class="l">Robots :</span><button type="button" data-rb="all" aria-pressed="'+!(Array.isArray(o.robots)&&o.robots.length)+'">Tous</button>'+Array.from({length:N},(_,i)=>'<button type="button" data-rb="'+i+'" aria-pressed="'+(Array.isArray(o.robots)&&o.robots.includes(i))+'"><i class="dot" style="background:'+COLORS[i]+'"></i>R'+(i+1)+'</button>').join('')+'</div>'+
+    '<div class="zs"><label for="ang'+k+'">Sens de tonte <output id="angOut'+k+'">'+angles[k]+'°</output></label><input type="range" id="ang'+k+'" min="0" max="179" step="1" value="'+angles[k]+'"></div></div>'}).join('');
+  const rekey=()=>{box.dataset.key=zEdit+'|'+zDelArm+'|'+N+'#'+g.zones.map((z,k)=>Math.round(z.area)+'|'+z.parent).join(',')+'#'+angles.join(',')+'#'+JSON.stringify(zopts)};
+  g.zones.forEach((z,k)=>{
+    $('ang'+k).addEventListener('input',e=>{angles[k]=+e.target.value;$('angOut'+k).textContent=angles[k]+'°';rekey();changed()});
+    $('zon'+k).addEventListener('change',e=>{zopts[k].on=e.target.checked;e.target.closest('.zc').classList.toggle('off',!e.target.checked);rekey();changed(true)});
+    $('zpa'+k).addEventListener('change',e=>{zopts[k].passes=+e.target.value;rekey();changed(true)});
+    box.querySelector('.zrob[data-z="'+k+'"]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=zopts[k];
+      if(b.dataset.rb==='all')o.robots=null;else{const i=+b.dataset.rb;let a=Array.isArray(o.robots)?o.robots.slice():[];a=a.includes(i)?a.filter(x=>x!==i):a.concat(i);o.robots=a.length&&a.length<N?a.sort():null}
+      box.dataset.key='';renderAngles(g);changed(true)});
+    $('zht'+k).addEventListener('change',e=>{zopts[k].height=Math.min(100,Math.max(30,+e.target.value||50));e.target.value=zopts[k].height;rekey();changed()})})}
+$('autoAngle').onclick=()=>{const g=geo();if(!g.outer)return;angles=g.zones.map(z=>bestAngle(z.rings));changed()};
+
+// ---------- géométrie (mètres locaux, x vers l'est, y vers le sud) ----------
+let O=null;
+function geo(){if(!cur.outer)return {outer:null,area:0,rings:[],zones:[],outers:[],routes:[]};
+  const pts=[cur.outer,...(cur.extra||[])].flat();
+  const lat0=pts.reduce((s,p)=>s+p[0],0)/pts.length,lon0=pts.reduce((s,p)=>s+p[1],0)/pts.length,c=Math.cos(lat0*Math.PI/180);
+  O={lat0,lon0};const m=ll=>ll.map(p=>[(p[1]-lon0)*111320*c,-(p[0]-lat0)*110574]);
+  const outers=[cur.outer,...(cur.extra||[])].map(m),holes=(cur.holes||[]).map(m),routes=(cur.routes||[]).filter(r=>r&&r.length>1).map(m);
+  const areas=outers.map(ringArea);
+  // une zone tracée à l'intérieur d'une autre devient un « trou » de sa zone mère, et reste tondue à part
+  const parentOf=(poly,selfIdx)=>{let best=-1;outers.forEach((o,j)=>{if(j===selfIdx||areas[j]<=ringArea(poly))return;if(containsPoly(o,poly)&&(best<0||areas[j]<areas[best]))best=j});return best};
+  const parent=outers.map((o,i)=>parentOf(o,i));
+  const zones=outers.map((o,i)=>({outer:o,parent:parent[i],holes:[],excl:[],children:[]}));
+  parent.forEach((pi,i)=>{if(pi>=0){zones[pi].holes.push(outers[i]);zones[pi].children.push(i)}});
+  holes.forEach(h=>{const pi=parentOf(h,-1);if(pi>=0){zones[pi].holes.push(h);zones[pi].excl.push(h)}});
+  zones.forEach(z=>{z.rings=[z.outer,...z.holes];z.area=Math.max(0,ringArea(z.outer)-z.holes.reduce((a,h)=>a+ringArea(h),0))});
+  const area=zones.reduce((a,z)=>a+z.area,0);
+  O.toLL=q=>[lat0-q[1]/110574,lon0+q[0]/(111320*c)];O.toM=ll=>m([ll])[0];
+  const G0={outer:outers[0],outers,zones,routes,rings:zones.flatMap(z=>z.rings),area};
+  G0.base=cur.base?snapBase(m([cur.base])[0],G0):null;return G0}
+function zoneLabelPt(z){const ok=p=>inRing(p,z.outer)&&!z.holes.some(h=>inRing(p,h));const m=z.outer.reduce((s,p)=>[s[0]+p[0],s[1]+p[1]],[0,0]).map(v=>v/z.outer.length);if(ok(m))return m;
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;z.outer.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});
+  let best=null,bd=Infinity;for(let i=1;i<12;i++)for(let j=1;j<12;j++){const p=[x0+(x1-x0)*i/12,y0+(y1-y0)*j/12];if(ok(p)){const d=Math.hypot(p[0]-m[0],p[1]-m[1]);if(d<bd){bd=d;best=p}}}return best}
+function inRing(p,r){let ins=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])ins=!ins}return ins}
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(a[0]+t*dx-p[0],a[1]+t*dy-p[1])}
+function nearRing(p,r,tol){for(let i=0;i<r.length;i++)if(segDist(p,r[i],r[(i+1)%r.length])<tol)return true;return false}
+// B est dans A si (presque) tous ses sommets sont dedans ou sur le bord (tolère l'aimantation des points)
+function containsPoly(A,B){let k=0;B.forEach(p=>{if(inRing(p,A)||nearRing(p,A,0.3))k++});return k>=Math.ceil(B.length*0.9)}
+function snapBase(q,g){let best=snapAny(q,g.outers),bd=Math.hypot(best[0]-q[0],best[1]-q[1]);
+  (g.routes||[]).forEach(r=>{for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const p=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;best=p}}});return best}
+function snapAny(q,outers){let best=null,bd=Infinity;outers.forEach(r=>{const p=snapToEdge(q,r),d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;best=p}});return best}
+// point du contour le plus proche (la base est posée en bordure de pelouse)
+function snapToEdge(q,ring){let best=null,bd=Infinity;for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;
+  let t=L?((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const p=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;best=p}}return best}
+const netArea=()=>geo().area;
+function rot(p,a){const c=Math.cos(a),s=Math.sin(a);return [p[0]*c+p[1]*s,-p[0]*s+p[1]*c]}
+function unrot(p,a){const c=Math.cos(a),s=Math.sin(a);return [p[0]*c-p[1]*s,p[0]*s+p[1]*c]}
+function scan(rr,y){const xs=[];rr.forEach(rp=>{for(let i=0;i<rp.length;i++){const p=rp[i],q=rp[(i+1)%rp.length];if((p[1]<=y&&q[1]>y)||(q[1]<=y&&p[1]>y))xs.push(p[0]+(y-p[1])*(q[0]-p[0])/(q[1]-p[1]))}});
+  xs.sort((a,b)=>a-b);const out=[];for(let i=0;i+1<xs.length;i+=2)if(xs[i+1]-xs[i]>0.05)out.push([xs[i],xs[i+1]]);return out}
+function lanesOf(rings,a,ew){const rr=rings.map(r=>r.map(p=>rot(p,a)));let y0=Infinity,y1=-Infinity;rr[0].forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});
+  const lanes=[];for(let y=y0+ew/2;y<y1;y+=ew){const segs=scan(rr,y);if(segs.length){let len=0;segs.forEach(s=>len+=s[1]-s[0]);lanes.push({y,segs,len})}}return {lanes,rr}}
+function bestAngle(rings){const ew=CUT*(1-num('overlap')/100);let best=0,bs=Infinity;
+  for(let d=0;d<180;d+=3){const {lanes}=lanesOf(rings,d*Math.PI/180,ew*2);let n=0;lanes.forEach(l=>n+=l.segs.length);if(n<bs){bs=n;best=d}}return best}
+// ---------- navigation à l'intérieur du terrain (graphe de visibilité) ----------
+function makeNav(G){
+  const zones=G.zones,routes=G.routes||[],RW=0.6,V=[];
+  zones.forEach(z=>z.rings.forEach(r=>r.forEach(p=>V.push(p))));routes.forEach(r=>r.forEach(p=>V.push(p)));
+  const rings=zones.flatMap(z=>z.rings);
+  // un point est praticable s'il est dans une zone (hors exclusions), sur un bord, ou sur une route de passage
+  const inZone=p=>zones.some(z=>inRing(p,z.outer)&&!z.excl.some(h=>inRing(p,h)));
+  const onRoute=p=>routes.some(r=>{for(let i=1;i<r.length;i++)if(segDist(p,r[i-1],r[i])<=RW)return true;return false});
+  const free=p=>inZone(p)||onRoute(p)||rings.some(r=>nearRing(p,r,0.05));
+  function vis(a,b){const L=Math.hypot(a[0]-b[0],a[1]-b[1]);if(L<1e-6)return true;const n=Math.min(400,Math.max(3,Math.ceil(L/0.5)));
+    for(let k=1;k<n;k++){const f=k/n;if(!free([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]))return false}return true}
+  const cache=new Map();const visV=(i,j)=>{const k=i<j?i*1e6+j:j*1e6+i;let r=cache.get(k);if(r===undefined){r=vis(V[i],V[j]);cache.set(k,r)}return r};
+  const rc=new Map();
+  function route(a,b){const key=a[0].toFixed(1)+','+a[1].toFixed(1)+'>'+b[0].toFixed(1)+','+b[1].toFixed(1);const hit=rc.get(key);if(hit)return hit;
+    let res;if(vis(a,b))res=[a,b];else{const n=V.length;
+    const dist=new Float64Array(n+1).fill(Infinity),prev=new Int32Array(n+1).fill(-1),done=new Uint8Array(n+1),toB=new Uint8Array(n);
+    for(let i=0;i<n;i++){if(vis(a,V[i]))dist[i]=Math.hypot(a[0]-V[i][0],a[1]-V[i][1]);toB[i]=vis(V[i],b)?1:0}
+    for(;;){let u=-1,best=Infinity;for(let i=0;i<=n;i++)if(!done[i]&&dist[i]<best){best=dist[i];u=i}if(u<0||u===n)break;done[u]=1;
+      if(toB[u]){const d=dist[u]+Math.hypot(V[u][0]-b[0],V[u][1]-b[1]);if(d<dist[n]){dist[n]=d;prev[n]=u}}
+      for(let w=0;w<n;w++){if(done[w])continue;const d=dist[u]+Math.hypot(V[u][0]-V[w][0],V[u][1]-V[w][1]);if(d<dist[w]&&visV(u,w)){dist[w]=d;prev[w]=u}}}
+    if(!isFinite(dist[n]))res=[a,b];else{const P=[b];let u=prev[n];while(u>=0){P.push(V[u]);u=prev[u]}P.push(a);res=P.reverse()}}
+    rc.set(key,res);return res}
+  return {route,vis,free};
+}
+const plen=P=>{let s=0;for(let i=1;i<P.length;i++)s+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return s};
+function alongP(P,f){const L=plen(P)*Math.max(0,Math.min(1,f));let s=0;for(let i=1;i<P.length;i++){const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
+  if(s+d>=L){const g=d?(L-s)/d:0;return [P[i-1][0]+(P[i][0]-P[i-1][0])*g,P[i-1][1]+(P[i][1]-P[i-1][1])*g]}s+=d}return P[P.length-1]}
+
+// découpage en cellules (boustrophédon) : une cellule = bandes consécutives d'un seul tenant, sans obstacle au milieu
+function cellsOf(lanes){const cells=[];let prevL=[];const ov=(p,q)=>Math.min(p.x1,q.x1)-Math.max(p.x0,q.x0)>0;
+  lanes.forEach((l,li)=>{const cur=l.segs.map(s=>({x0:s[0],x1:s[1],cell:-1}));
+    cur.forEach(c=>{const ps=prevL.filter(p=>ov(p,c));if(ps.length===1&&cur.filter(q=>ov(ps[0],q)).length===1)c.cell=ps[0].cell;
+      if(c.cell<0){c.cell=cells.length;cells.push({lanes:[]})}cells[c.cell].lanes.push({li,y:l.y,x0:c.x0,x1:c.x1})});
+    prevL=cur});return cells}
+
+// suite ordonnée de bandes pour un passage complet du terrain, décalé de « off » degrés par rapport au sens de chaque zone
+function passSeq(G,nav,ew,off,start,idOff,only){let total=0,liOff=0;const cells=[];
+  // zones décochées : pas tondues (le robot peut quand même y circuler) ; plusieurs passages = la zone est repassée autant de fois
+  G.zones.forEach((z,k)=>{if(only!=null&&k!==only)return;const o=zopts[k]||{on:true,passes:1};if(!o.on)return;const a=((angles[k]||0)+off)*Math.PI/180;const {lanes}=lanesOf(z.rings,a,ew);lanes.forEach(l=>total+=l.len);
+    for(let rp=0;rp<Math.max(1,o.passes|0);rp++){
+      cellsOf(lanes).forEach(cl=>cells.push({zone:k,rep:rp,lanes:cl.lanes.map(ln=>({li:idOff+rp*100000+liOff+ln.li,len:ln.x1-ln.x0,P0:unrot([ln.x0,ln.y],a),P1:unrot([ln.x1,ln.y],a)}))}))}
+    liOff+=lanes.length});
+  // ordre de tonte : cellule par cellule, en allant chaque fois vers la plus proche
+  const used=new Uint8Array(cells.length),seq=[];let pos=start||null;
+  for(let c=0;c<cells.length;c++){let bi=-1,bopt=null,bd=Infinity;
+    cells.forEach((cl,i)=>{if(used[i])return;const f=cl.lanes[0],l=cl.lanes[cl.lanes.length-1];
+      [[false,false,f.P0],[false,true,f.P1],[true,false,l.P0],[true,true,l.P1]].forEach(o=>{
+        const d=pos?Math.hypot(o[2][0]-pos[0],o[2][1]-pos[1]):(o[0]||o[1]?1:0);if(d<bd){bd=d;bi=i;bopt=o}})});
+    used[bi]=1;const L=bopt[0]?[...cells[bi].lanes].reverse():cells[bi].lanes;let right=bopt[1];
+    L.forEach(ln=>{const A=right?ln.P1:ln.P0,B=right?ln.P0:ln.P1;seq.push({cell:idOff+bi,li:ln.li,A,B,len:ln.len});right=!right;pos=B})}
+  return {seq,total}}
+// partage entre robots : morceaux consécutifs de même DURÉE (coupe + demi-tours)
+// partage pondéré par la capacité de chaque robot (un One avec moins d'autonomie reçoit une part plus petite)
+function capacity(m){const sp=modelSpec(m),res=Math.min(60,Math.max(0,num('reserve'))),u=sp.runtime*(1-res/100);return u/(u+sp.recharge)}
+function splitSeq(seq,n,v,turn,mods){const cost=s=>s.len/v+turn,totT=seq.reduce((a,s)=>a+cost(s),0);
+  n=Math.max(1,Math.min(n,seq.length));const w=Array.from({length:n},(_,i)=>capacity((mods||[])[i]||'mk2-10')),W=w.reduce((a,b)=>a+b,0);
+  const bounds=[];let acc=0;for(let i=0;i<n-1;i++){acc+=w[i];bounds.push(totT*acc/W)}
+  const chunks=[];let cum=0,startI=0;
+  seq.forEach((s,i)=>{cum+=cost(s);if(chunks.length<n-1&&cum>=bounds[chunks.length]&&i+1<seq.length){chunks.push(seq.slice(startI,i+1));startI=i+1}});
+  chunks.push(seq.slice(startI));while(chunks.length<n)chunks.push([]);return chunks}
+function mkZone(ch,nav,v,turn,ew){const segs=[];let t=0,prev=null,len=0,cx=0,cy=0;const lanesSet=new Set();
+  ch.forEach(s=>{const A=s.A,B=s.B;let pre=null;
+    if(prev){const adj=prev.cell===s.cell&&Math.abs(prev.li-s.li)===1;
+      const P=adj&&nav.vis(prev.Bw,A)?[prev.Bw,A]:nav.route(prev.Bw,A);if(P.length>2)pre=P;t+=plen(P)/v+turn}
+    segs.push({lane:s.li,a:A,b:B,t0:t,t1:t+s.len/v,pre});t+=s.len/v;len+=s.len;cx+=(A[0]+B[0])/2*s.len;cy+=(A[1]+B[1])/2*s.len;lanesSet.add(s.li);
+    prev={cell:s.cell,li:s.li,Bw:B}});
+  let label=len?[cx/len,cy/len]:[0,0];
+  // étiquette posée sur une bande de la zone si le barycentre tombe hors du terrain
+  if(segs.length&&!nav.vis(label,label.map(x=>x+0.001))){const m=segs[Math.floor(segs.length/2)];label=[(m.a[0]+m.b[0])/2,(m.a[1]+m.b[1])/2]}
+  return {segs,T:t,len,area:len*ew,lanes:lanesSet.size,label}}
+function buildPlan(G,base){
+  const ew=CUT*(1-Math.min(50,num('overlap'))/100),v=Math.min(1,Math.max(0.3,num('speed'))),turn=num('turn');
+  const nav=makeNav(G),crossV=$('cross').value,cross=crossV!=='off';
+  const start0=base||null;
+  const p1=passSeq(G,nav,ew,0,start0,0);let zones;
+  const mods=Array.from({length:N},(_,i)=>normModel(models[i]));
+  const robSet=k=>{const o=zopts[k]||{};const a=Array.isArray(o.robots)?o.robots.filter(i=>i<N):[];return a.length?a:Array.from({length:N},(_,i)=>i)};
+  const custom=!cross&&N>1&&G.zones.some((z,k)=>zopts[k]&&zopts[k].on!==false&&robSet(k).length<N);
+  if(custom){
+    // robots choisis par zone : chaque zone est partagée entre ses robots (au prorata de leur capacité), zones traitées de la plus proche à la plus lointaine
+    const per=Array.from({length:N},()=>[]),ref=start0||G.outer[0];
+    const act=G.zones.map((z,k)=>k).filter(k=>(zopts[k]||{}).on!==false).sort((a,b)=>{const pa=zoneLabelPt(G.zones[a])||G.zones[a].outer[0],pb=zoneLabelPt(G.zones[b])||G.zones[b].outer[0];return Math.hypot(pa[0]-ref[0],pa[1]-ref[1])-Math.hypot(pb[0]-ref[0],pb[1]-ref[1])});
+    act.forEach(k=>{const S=robSet(k),sq=passSeq(G,nav,ew,0,start0,(k+1)*1e7,k).seq;if(!sq.length)return;splitSeq(sq,S.length,v,turn,S.map(i=>mods[i])).forEach((ch,j)=>{if(S[j]!=null)per[S[j]].push(...ch)})});
+    zones=per.map(ch=>Object.assign(mkZone(ch,nav,v,turn,ew),{pass:0}))}
+  else if(!cross){zones=splitSeq(p1.seq,N,v,turn,mods).map(ch=>Object.assign(mkZone(ch,nav,v,turn,ew),{pass:0}))}
+  else{
+    // le passage croisé démarre à l'autre bout du terrain (point du contour le plus éloigné du départ du 1er passage)
+    const ref=start0||(p1.seq[0]&&p1.seq[0].A)||G.outer[0];let far=G.outer[0],fd=-1;G.outers.flat().forEach(q=>{const d=Math.hypot(q[0]-ref[0],q[1]-ref[1]);if(d>fd){fd=d;far=q}});
+    const p2=passSeq(G,nav,ew,+crossV,far,1e6);
+    if(N===1){zones=[Object.assign(mkZone(p1.seq.concat(p2.seq),nav,v,turn,ew),{pass:-1})]}
+    else{const n1=Math.ceil(N/2),n2=N-n1;
+      zones=splitSeq(p1.seq,n1,v,turn,mods.slice(0,n1)).map(ch=>Object.assign(mkZone(ch,nav,v,turn,ew),{pass:0}))
+        .concat(splitSeq(p2.seq,n2,v,turn,mods.slice(n1)).map(ch=>Object.assign(mkZone(ch,nav,v,turn,ew),{pass:1})))}}
+  zones.forEach((z,i)=>z.model=mods[i]||'mk2-10');
+  const z0=zones.find(z=>z.segs.length);const B=base||(z0?z0.segs[0].a:G.rings[0][0]);zones.forEach(z=>z.dock=B);
+  return {zones,ew,total:p1.total,nav,base:B,v,cross}}
+function schedule(plan){
+  const dockMin=Math.max(0,num('travel')),reserve=Math.min(60,Math.max(0,num('reserve'))),B=plan.base,v=plan.v;
+  const leg=p=>{const R=plan.nav.route(B,p);return {R,min:plen(R)/v/60+dockMin}};
+  let perCycle=0,nc=0;
+  const robots=plan.zones.map(z=>{const sp=modelSpec(z.model),runtime=sp.runtime,recharge=sp.recharge,usable=runtime*(1-reserve/100),drain=(100-reserve)/usable;
+    const mowT=z.T/60;const segs=[];let t=0,rem=mowT,done=0,b=100,cycles=0,maxLeg=0;
+    while(rem>1e-6&&cycles<200){cycles++;
+      const out=leg(posAt(z,done*60));maxLeg=Math.max(maxLeg,out.min);
+      segs.push({type:'travel',dir:'out',s:t,e:t+out.min,b0:b,rate:-drain,d0:done,route:out.R});t+=out.min;b-=drain*out.min;
+      // durée de coupe possible avant de devoir rentrer (le trajet retour dépend de l'endroit où il s'arrête)
+      let m=Math.min(rem,usable-2*out.min),back=out;
+      for(let k=0;k<3;k++){back=leg(posAt(z,(done+m)*60));const mm=Math.min(rem,usable-out.min-back.min);if(Math.abs(mm-m)<0.05){m=mm;break}m=mm}
+      m=Math.max(m,Math.min(rem,1));back=leg(posAt(z,(done+m)*60));
+      segs.push({type:'mow',s:t,e:t+m,b0:b,rate:-drain,d0:done});t+=m;b-=drain*m;done+=m;rem-=m;perCycle+=m;nc++;
+      segs.push({type:'travel',dir:'back',s:t,e:t+back.min,b0:b,rate:-drain,d0:done,route:back.R});t+=back.min;b-=drain*back.min;
+      if(rem>1e-6){const c=recharge*(100-b)/(100-reserve);segs.push({type:'charge',s:t,e:t+c,b0:b,rate:(100-b)/c,d0:done});t+=c;b=100}}
+    return {segs,end:t,cycles,charges:Math.max(0,cycles-1),mowT,battEnd:b,maxLeg,model:z.model}});
+  return {robots,makespan:Math.max(1,...robots.map(r=>r.end)),perCycle:nc?perCycle/nc:0,win:Math.max(1,num('win'))}}
+function stateAt(r,t){if(t>=r.end)return {type:'done',b:r.battEnd,doneMin:r.mowT};
+  for(const s of r.segs){if(t<s.e){const dt=Math.max(0,t-s.s);return {type:s.type,dir:s.dir,seg:s,b:s.b0+s.rate*dt,doneMin:s.type==='mow'?s.d0+dt:s.d0,p:dt/Math.max(1e-9,s.e-s.s)}}}
+  return {type:'done',b:r.battEnd,doneMin:r.mowT}}
+function posAt(z,tz){const S=z.segs;if(!S.length)return z.dock;let lo=0,hi=S.length-1;while(lo<hi){const m=(lo+hi)>>1;if(S[m].t1<tz)lo=m+1;else hi=m}
+  const s=S[lo];if(tz>=s.t0){const f=(tz-s.t0)/Math.max(1e-9,s.t1-s.t0);return [s.a[0]+(s.b[0]-s.a[0])*f,s.a[1]+(s.b[1]-s.a[1])*f]}
+  const p=lo>0?S[lo-1]:null;if(!p)return s.a;const f=(tz-p.t1)/Math.max(1e-9,s.t0-p.t1);if(s.pre)return alongP(s.pre,f);return [p.b[0]+(s.a[0]-p.b[0])*f,p.b[1]+(s.a[1]-p.b[1])*f]}
+
+// ---------- base de charge déplaçable : on la saisit et on la fait glisser, elle suit le bord de la pelouse ----------
+let baseMk=null,dragging=false;
+function syncBaseMarker(){if(!plan||!O){if(baseMk){map.removeLayer(baseMk);baseMk=null}return}
+  const ll=O.toLL(plan.base);
+  if(!baseMk){baseMk=L.marker(ll,{draggable:true,autoPan:true,zIndexOffset:1000,keyboard:false,
+      icon:L.divIcon({className:'base-handle',html:'<div>⠿ BASE</div>',iconSize:[0,0],iconAnchor:[0,14]})}).addTo(map);
+    baseMk.bindTooltip('Maintiens et fais glisser pour déplacer la base le long du bord',{direction:'top',offset:[0,-34]});
+    baseMk.on('dragstart',()=>{dragging=true;playing=false;$('play').textContent='Lancer';baseMk.getElement().classList.add('dragging')});
+    baseMk.on('drag',e=>{const g=G||geo();const q=snapBase(O.toM([e.latlng.lat,e.latlng.lng]),g);const sl=O.toLL(q);
+      baseMk.setLatLng(sl);plan.base=q;plan.zones.forEach(z=>z.dock=q);draw()});
+    baseMk.on('dragend',()=>{dragging=false;baseMk.getElement().classList.remove('dragging');const q=baseMk.getLatLng();cur.base=[q.lat,q.lng];
+      mode(cur.id?'Base déplacée. Clique « Mettre à jour » pour la garder.':'Base déplacée.');changed(true)})}
+  else if(!dragging)baseMk.setLatLng(ll)}
+
+// ---------- simulation ----------
+let plan=null,sim=null,G=null,tNow=0,playing=false,lastTs=0,ct=null;
+function restyleZones(){[outerLayer,...extraLayers].forEach((l,k)=>{if(l)l.setStyle({color:ZCOL[k%ZCOL.length],weight:2.5,dashArray:(zopts[k]&&zopts[k].on===false)?'6 6':null})})}
+function changed(reset){renderTerrain();restyleZones();clearTimeout(ct);ct=setTimeout(()=>recompute(reset),60)}
+function recompute(reset){G=geo();
+  if(!G.outer||G.area<5){plan=sim=null;syncBaseMarker();if(!G.outer){angles=[];$('angles').dataset.key='';renderAngles(G)}$('results').hidden=true;$('gantt').innerHTML='<p class="hint">Choisis ou dessine un terrain pour lancer la simulation.</p>';$('clock').textContent='--:--';draw();return}
+  syncAngles(G);renderAngles(G);G.zones.forEach(zn=>{zn.lab=zoneLabelPt(zn)});$('crossHint').hidden=$('cross').value==='off';plan=buildPlan(G,G.base);sim=schedule(plan);syncBaseMarker();if(reset)tNow=0;tNow=Math.min(tNow,sim.makespan);$('t').value=Math.round(tNow/sim.makespan*1000);
+  $('results').hidden=false;renderStatic();renderDynamic()}
+function k_o(){const o=map.latLngToContainerPoint([O.lat0,O.lon0]);const c=Math.cos(O.lat0*Math.PI/180);const e=map.latLngToContainerPoint([O.lat0,O.lon0+100/(111320*c)]);return {o,k:(e.x-o.x)/100}}
+function draw(){const d=window.devicePixelRatio||1;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,ov.width,ov.height);if(!plan||!sim||!O)return;
+  const {o,k}=k_o();const toS=p=>[o.x+p[0]*k,o.y+p[1]*k];
+  ctx.setTransform(d*k,0,0,d*k,d*o.x,d*o.y);
+  const ring=r=>{r.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath()};
+  ctx.save();ctx.beginPath();G.rings.forEach(ring);ctx.clip('evenodd');ctx.lineCap='butt';
+  const ew=plan.ew,band=Math.max(1,Math.ceil(8/(ew*k))),thin=Math.max(1,Math.ceil(10/(ew*k)));const m1=css('--mow1'),m2=css('--mow2'),c1='#6fae3c',c2='#c3e58f';
+  G.zones.forEach((zn,kz)=>{const off=zopts[kz]&&zopts[kz].on===false;ctx.beginPath();ring(zn.outer);zn.holes.forEach(ring);ctx.fillStyle=off?'#6b7280':ZCOL[kz%ZCOL.length];ctx.globalAlpha=off?.18:.34;ctx.fill('evenodd')});ctx.globalAlpha=1;
+  plan.zones.forEach((z,i)=>{const st=stateAt(sim.robots[i],tNow),tz=st.doneMin*60;
+    ctx.lineWidth=ew*1.05;
+    ctx.globalAlpha=.78;for(const par of [0,1]){ctx.beginPath();
+      for(const s of z.segs){if(s.t0>=tz)break;if(Math.floor(s.lane/band)%2!==par)continue;const f=Math.min(1,(tz-s.t0)/Math.max(1e-9,s.t1-s.t0));
+        ctx.moveTo(s.a[0],s.a[1]);ctx.lineTo(s.a[0]+(s.b[0]-s.a[0])*f,s.a[1]+(s.b[1]-s.a[1])*f)}ctx.strokeStyle=par?m2:m1;ctx.stroke()}
+    if(plan.cross){ctx.globalAlpha=.55;for(const par of [0,1]){ctx.beginPath();for(const s of z.segs){if(s.t0>=tz)break;if(s.lane<1e6||Math.floor(s.lane/band)%2!==par)continue;const f=Math.min(1,(tz-s.t0)/Math.max(1e-9,s.t1-s.t0));ctx.moveTo(s.a[0],s.a[1]);ctx.lineTo(s.a[0]+(s.b[0]-s.a[0])*f,s.a[1]+(s.b[1]-s.a[1])*f)}ctx.strokeStyle=par?c2:c1;ctx.stroke()}}
+    ctx.globalAlpha=.85;ctx.strokeStyle=COLORS[i];ctx.lineWidth=1/k;ctx.beginPath();
+    for(const s of z.segs){if(s.t1<=tz||s.lane%thin)continue;ctx.moveTo(s.a[0],s.a[1]);ctx.lineTo(s.b[0],s.b[1])}ctx.stroke()});
+  ctx.restore();ctx.globalAlpha=1;
+  ctx.setTransform(d,0,0,d,0,0);G.zones.forEach((zn,kz)=>{if(!zn.lab)return;const q=toS(zn.lab),off=zopts[kz]&&zopts[kz].on===false;
+    ctx.beginPath();ctx.arc(q[0],q[1],12,0,7);ctx.fillStyle='#1b2418';ctx.globalAlpha=.85;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=3;ctx.strokeStyle=off?'#9ca3af':ZCOL[kz%ZCOL.length];ctx.stroke();
+    ctx.font='700 12px "JetBrains Mono", monospace';ctx.fillStyle='#fff';const tx='Z'+(kz+1);ctx.fillText(tx,q[0]-ctx.measureText(tx).width/2,q[1]+4)});
+  ctx.setTransform(d,0,0,d,0,0);
+  // base de charge commune : une borne par robot, côte à côte
+  const nb=plan.zones.length,Bs=toS(plan.base),gap=20,slots=plan.zones.map((z,i)=>[Bs[0]+(i-(nb-1)/2)*gap,Bs[1]]);
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(Bs[0]-nb*gap/2-4,Bs[1]-11,nb*gap+8,22);
+  slots.forEach((q,i)=>{ctx.fillStyle='#fff';ctx.strokeStyle=COLORS[i];ctx.lineWidth=2.5;ctx.fillRect(q[0]-7,q[1]-7,14,14);ctx.strokeRect(q[0]-7,q[1]-7,14,14)});
+  plan.zones.forEach((z,i)=>{const st=stateAt(sim.robots[i],tNow);
+    const L=toS(z.label);if(z.pass===1)L[1]+=24;ctx.font='600 12px "JetBrains Mono", monospace';const lab='R'+(i+1)+' '+MODELS[z.model||'mk2-10'].short+(plan.cross?(z.pass===-1?' · 2 passages':' · passage '+(z.pass+1)):'')+' · '+fmt(z.area)+' m²';const tw=ctx.measureText(lab).width;
+    ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(L[0]-tw/2-6,L[1]-11,tw+12,21);ctx.fillStyle='#fff';ctx.fillText(lab,L[0]-tw/2,L[1]+4);
+    const D=slots[i];
+    let p;if(st.type==='mow')p=toS(posAt(z,st.doneMin*60));else if(st.type==='travel'){const Rs=st.seg.route.map(toS);Rs[0]=D;p=alongP(Rs,st.dir==='out'?st.p:1-st.p)}else p=D;
+    ctx.beginPath();ctx.arc(p[0],p[1],7.5,0,7);ctx.fillStyle=COLORS[i];ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#111';ctx.stroke();
+    if(st.type==='charge'){ctx.beginPath();ctx.arc(p[0],p[1],12.5,-Math.PI/2,-Math.PI/2+2*Math.PI*Math.max(0,st.b)/100);ctx.strokeStyle='#f0b32e';ctx.lineWidth=3.5;ctx.stroke()}})}
+
+const lbl=t=>({mow:'Tonte',charge:'Recharge',travel:'Trajet base'})[t];
+const kpi=(v,l,s)=>'<div class="kpi"><span>'+l+'</span><b>'+v+'</b><small>'+s+'</small></div>';
+function renderStatic(){$('cost').innerHTML=costHTML(estimateCost(G,zopts,num('tpy')));const s=sim,area=plan.total*plan.ew,rate=area/(s.makespan/60),days=Math.ceil(s.makespan/60/s.win),ch=s.robots.reduce((a,r)=>a+r.charges,0);
+  $('kpis').innerHTML=kpi(hm(s.makespan),'Durée','fin à '+clock(s.makespan))+kpi(fmt(rate),'m²/h flotte',plan.cross?'terrain tondu 2 fois (croisé)':fmt(rate/plan.zones.length)+' m²/h par robot')+
+    kpi(Math.max(...s.robots.map(r=>r.cycles)),'Cycles batterie',ch+' recharge'+(ch>1?'s':'')+' au total')+kpi(days,days>1?'Jours':'Jour','plage de '+s.win+' h / jour');
+  const T=s.makespan;let g='';s.robots.forEach((r,i)=>{g+='<div class="grow"><div class="lab"><i class="dot" style="background:'+COLORS[i]+'"></i>R'+(i+1)+'<small> '+MODELS[r.model||'mk2-10'].short+'</small></div><div class="track">';
+    r.segs.forEach(x=>{const w=(x.e-x.s)/T*100;if(w>0)g+='<div class="seg '+x.type+'" style="left:'+(x.s/T*100)+'%;width:'+w+'%'+(x.type==='mow'?';background:'+COLORS[i]:'')+'" title="'+lbl(x.type)+' '+clock(x.s)+' → '+clock(x.e)+'"></div>'});
+    g+='<div class="cursor" data-c></div></div></div>'});
+  const step=T>900?180:T>600?120:T>300?60:T>120?30:15;let ax='<div class="axis">';for(let m=0;m<=T+.1;m+=step)ax+='<span style="left:'+(m/T*100)+'%">'+clock(m).replace(/ \(.*\)/,'')+'</span>';
+  $('gantt').innerHTML=g+ax+'</div>'}
+function renderDynamic(){if(!sim)return;$('clock').textContent=clock(tNow);document.querySelectorAll('[data-c]').forEach(c=>c.style.left=(tNow/sim.makespan*100)+'%');
+  let h='<tr><th>Robot</th><th>Surface</th><th>Tonte</th><th>Trajet</th><th>Fin</th><th>État</th><th>Batt.</th></tr>';
+  sim.robots.forEach((r,i)=>{const z=plan.zones[i],st=stateAt(r,tNow);
+    const pill={mow:'<span class="pill mow">Tonte</span>',charge:'<span class="pill charge">Charge</span>',travel:'<span class="pill travel">'+(st.dir==='out'?'Départ':'Retour')+'</span>',done:'<span class="pill done">Fini</span>'}[st.type];
+    h+='<tr><td><i class="dot" style="background:'+COLORS[i]+'"></i>R'+(i+1)+' <small>'+MODELS[r.model||'mk2-10'].short+'</small></td><td>'+fmt(z.area)+' m²</td><td>'+hm(r.mowT)+'</td><td>'+fmt(r.maxLeg,1)+' min</td><td>'+clock(r.end).replace(' (','<br>(')+'</td><td>'+pill+'</td><td>'+fmt(Math.max(0,Math.min(100,st.b)))+' %</td></tr>'});
+  $('tbl').innerHTML=h;draw()}
+$('t').addEventListener('input',()=>{if(!sim)return;tNow=$('t').value/1000*sim.makespan;renderDynamic()});
+$('play').onclick=()=>{if(!sim)return;if(!playing&&tNow>=sim.makespan-1e-6)tNow=0;playing=!playing;$('play').textContent=playing?'Pause':'Lancer';lastTs=0;if(playing)requestAnimationFrame(loop)};
+function loop(ts){if(!playing||!sim)return;if(lastTs)tNow+=sim.makespan/num('pace')*(ts-lastTs)/1000;lastTs=ts;
+  if(tNow>=sim.makespan){tNow=sim.makespan;playing=false;$('play').textContent='Rejouer'}$('t').value=Math.round(tNow/sim.makespan*1000);renderDynamic();if(playing)requestAnimationFrame(loop)}
+
+// ---------- rapport : plusieurs terrains, plan sur photo satellite, surfaces et simulation ----------
+function simulateTerrain(t){
+  const save={cur,angles:angles.slice(),vals:readSettings(),G,plan,sim,O};
+  try{cur=JSON.parse(JSON.stringify(t));if(t.settings)applySettings(t.settings);
+    const g=geo();if(!g.outer||g.area<5)return null;syncAngles(g);const ang=angles.slice(),zo=zopts.map(o=>Object.assign({},o)),cost=estimateCost(g,zopts,num('tpy'));
+    const p=buildPlan(g,g.base);const s=schedule(p);
+    return {g,p,s,angles:ang,zopts:zo,cost,robots:N,settings:readSettings(),base:p.base?O.toLL(p.base):null}}
+  catch(e){console.error(e);return null}
+  finally{cur=save.cur;applySettings(save.vals);angles=save.angles;G=save.G;plan=save.plan;sim=save.sim;O=save.O}}
+function renderReportList(){const box=$('reportList');
+  box.innerHTML=terrains.map(t=>'<label><input type="checkbox" value="'+t.id+'"'+((cur.client&&t.client===cur.client)||t.id===cur.id?' checked':'')+'><span><b>'+esc(t.name)+'</b><br><small>'+esc(t.client||'Sans client')+' · '+fmt((t.area||0)/10000,2)+' ha</small></span></label>').join('')||'<p class="hint">Enregistre d’abord au moins un terrain.</p>'}
+$('reportBtn').onclick=()=>{const b=$('reportBox');b.hidden=!b.hidden;if(!b.hidden){renderReportList();if(!$('repTitle').value&&cur.client)$('repTitle').value=cur.client}};
+$('repAll').onclick=()=>$('reportList').querySelectorAll('input').forEach(i=>i.checked=true);
+$('repClient').onclick=()=>{const c=cur.client||(terrains.find(t=>t.id===cur.id)||{}).client;$('reportList').querySelectorAll('input').forEach(i=>{const t=terrains.find(x=>x.id===i.value);i.checked=!!(t&&c&&t.client===c)})};
+$('repGo').onclick=()=>{const ids=[...$('reportList').querySelectorAll('input:checked')].map(i=>i.value);const list=terrains.filter(t=>ids.includes(t.id));
+  if(!list.length){mode('Coche au moins un terrain pour le rapport.',true);return}
+  const w=window.open('','_blank');if(!w){mode('Le navigateur a bloqué l’ouverture du rapport : autorise les fenêtres pour ce site.',true);return}
+  w.document.open();w.document.write('<p style="font:16px sans-serif;padding:24px">Calcul du rapport…</p>');
+  setTimeout(()=>{const html=buildReport(list,$('repTitle').value.trim());w.document.open();w.document.write(html);w.document.close()},30)};
+
+function wproj(lat,lng,z){const S=256*Math.pow(2,z),sn=Math.sin(lat*Math.PI/180);return [(lng+180)/360*S,(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*S]}
+function planSVG(t,res,maxW,maxH){
+  const polys=[t.outer,...(t.extra||[])],all=[...polys.flat(),...(t.routes||[]).flat()];
+  let la0=90,la1=-90,lo0=180,lo1=-180;all.forEach(p=>{la0=Math.min(la0,p[0]);la1=Math.max(la1,p[0]);lo0=Math.min(lo0,p[1]);lo1=Math.max(lo1,p[1])});
+  let z=19,a,b;for(;z>10;z--){a=wproj(la1,lo0,z);b=wproj(la0,lo1,z);if(b[0]-a[0]<=maxW-60&&b[1]-a[1]<=maxH-60)break}
+  const pad=30,x0=a[0]-pad,y0=a[1]-pad,W=Math.round(b[0]-a[0]+2*pad),H=Math.round(b[1]-a[1]+2*pad);
+  const P=p=>{const q=wproj(p[0],p[1],z);return [(q[0]-x0).toFixed(1),(q[1]-y0).toFixed(1)]};
+  const pts=r=>r.map(p=>P(p).join(',')).join(' ');
+  let tiles='';for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+W)/256);tx++)for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+H)/256);ty++)
+    tiles+='<img src="https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX='+z+'&TILEROW='+ty+'&TILECOL='+tx+'" style="left:'+(tx*256-x0)+'px;top:'+(ty*256-y0)+'px" alt="">';
+  // zones (les zones mères d'abord, les zones imbriquées par-dessus)
+  const g=res&&res.g,order=polys.map((_,i)=>i).sort((i,j)=>((g&&g.zones[i].parent>=0)?1:0)-((g&&g.zones[j].parent>=0)?1:0));
+  let svg='<defs><pattern id="hx" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(239,68,68,.35)"/><line x1="0" y1="0" x2="0" y2="8" stroke="#ef4444" stroke-width="3"/></pattern></defs>';
+  order.forEach(i=>{const off=res&&res.zopts&&res.zopts[i]&&res.zopts[i].on===false;svg+='<polygon points="'+pts(polys[i])+'" fill="'+(off?'#9ca3af':ZCOL[i%ZCOL.length])+'" fill-opacity="'+(off?'.3':'.38')+'" stroke="#fff" stroke-width="2"'+(off?' stroke-dasharray="6 5"':'')+'/>'});
+  (t.holes||[]).forEach(h=>{svg+='<polygon points="'+pts(h)+'" fill="url(#hx)" stroke="#ef4444" stroke-width="1.5"/>'});
+  (t.routes||[]).forEach(r=>{svg+='<polyline points="'+pts(r)+'" fill="none" stroke="#facc15" stroke-width="5" stroke-dasharray="10 7" stroke-linecap="round"/>'});
+  polys.forEach((r,i)=>{let cx=0,cy=0;const q=r.map(P);q.forEach(v=>{cx+=+v[0];cy+=+v[1]});cx/=q.length;cy/=q.length;
+    if(g){const zz=g.zones[i];const m=zz.outer.reduce((s,p)=>[s[0]+p[0],s[1]+p[1]],[0,0]).map(v=>v/zz.outer.length);
+      if(!inRing(m,zz.outer)||zz.holes.some(h=>inRing(m,h))){const s0=res.p.zones.flatMap(zn=>zn.segs).find(sg=>inRing([(sg.a[0]+sg.b[0])/2,(sg.a[1]+sg.b[1])/2],zz.outer)&&!zz.holes.some(h=>inRing([(sg.a[0]+sg.b[0])/2,(sg.a[1]+sg.b[1])/2],h)));
+        if(s0){const ll=O2LL(res,[(s0.a[0]+s0.b[0])/2,(s0.a[1]+s0.b[1])/2]);const v=P(ll);cx=+v[0];cy=+v[1]}}}
+    svg+='<g><circle cx="'+cx+'" cy="'+cy+'" r="13" fill="#1b2418" stroke="#fff" stroke-width="2"/><text x="'+cx+'" y="'+(cy+4.5)+'" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">'+(i+1)+'</text></g>'});
+  if(res&&res.base){const v=P(res.base);svg+='<g><rect x="'+(v[0]-22)+'" y="'+(v[1]-30)+'" width="44" height="18" rx="4" fill="#1b2418" stroke="#fff"/><text x="'+v[0]+'" y="'+(v[1]-17)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">BASE</text><circle cx="'+v[0]+'" cy="'+v[1]+'" r="6" fill="#ff7a1a" stroke="#fff" stroke-width="2"/></g>'}
+  // échelle et nord
+  const mpp=156543.03392*Math.cos(((la0+la1)/2)*Math.PI/180)/Math.pow(2,z),nice=[5,10,20,25,50,100,200,250,500].find(v=>v/mpp>70)||500,bw=nice/mpp;
+  svg+='<g transform="translate(14,'+(H-16)+')"><rect x="-6" y="-20" width="'+(bw+50)+'" height="28" rx="4" fill="rgba(0,0,0,.6)"/><rect width="'+bw+'" height="5" fill="#fff"/><text x="'+(bw+6)+'" y="6" font-size="11" fill="#fff">'+nice+' m</text></g>';
+  svg+='<g transform="translate('+(W-26)+',30)"><circle r="17" fill="rgba(0,0,0,.6)"/><path d="M0,-12 L6,6 L0,2 L-6,6 Z" fill="#fff"/><text y="-17" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" dy="-2">N</text></g>';
+  const sc=Math.min(maxW/W,560/H,2.4);
+  return '<div class="planw" style="width:'+Math.round(W*sc)+'px;height:'+Math.round(H*sc)+'px"><div class="plan" style="width:'+W+'px;height:'+H+'px;transform:scale('+sc.toFixed(3)+')">'+tiles+'<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+svg+'</svg></div></div>'}
+function fleetTxt(r){const st=r.settings,cnt={};r.s.robots.forEach(x=>{const k=normModel(x.model);cnt[k]=(cnt[k]||0)+1});
+  return Object.keys(cnt).map(k=>{const {m,a}=mParts(k);return cnt[k]+' × '+mName(k)+' (autonomie '+st[m+'Run']+' min, recharge '+st[m+'R'+a]+' min)'}).join(' + ')}
+function O2LL(res,q){const o=res.O;return [o.lat0-q[1]/110574,o.lon0+q[0]/(111320*Math.cos(o.lat0*Math.PI/180))]}
+function buildReport(list,title){
+  const rows=list.map(t=>{const r=simulateTerrain(t);if(r){r.O={lat0:0,lon0:0};const pts=[t.outer,...(t.extra||[])].flat();r.O.lat0=pts.reduce((s,p)=>s+p[0],0)/pts.length;r.O.lon0=pts.reduce((s,p)=>s+p[1],0)/pts.length}return {t,r}});
+  const tot=rows.reduce((a,x)=>a+(x.r?x.r.g.area:0),0);
+  const clients=[...new Set(list.map(t=>t.client).filter(Boolean))];
+  const today=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  const logo=(document.querySelector('.brand .logo')||{}).src||'';
+  const h=x=>esc(x);
+  const sum=rows.map(({t,r},k)=>'<tr><td><b>'+h(t.name)+'</b></td><td>'+(r?r.g.zones.length:'–')+'</td><td class="n">'+(r?fmt(r.g.area):'–')+' m²</td><td class="n">'+(r?r.robots:'–')+'</td><td class="n">'+(r?hm(r.s.makespan):'–')+'</td><td class="n">'+(r?Math.max(...r.s.robots.map(x=>x.cycles)):'–')+'</td><td class="n">'+(r?eur(r.cost.ser):'–')+'</td><td class="n">'+(r?eur(r.cost.year):'–')+'</td></tr>').join('');
+  const totT=rows.reduce((a,x)=>a+(x.r?x.r.cost.ser:0),0),totY=rows.reduce((a,x)=>a+(x.r?x.r.cost.year:0),0);
+  const cards=rows.map(({t,r},k)=>{if(!r)return '<section class="card"><h2>'+h(t.name)+'</h2><p>Terrain incomplet : impossible de le simuler.</p></section>';
+    const g=r.g,st=r.settings,exA=g.zones.reduce((a,z)=>a+z.excl.reduce((b,e)=>b+ringArea(e),0),0),exN=g.zones.reduce((a,z)=>a+z.excl.length,0);
+    const rl=g.routes.reduce((a,rt)=>{let s=0;for(let i=1;i<rt.length;i++)s+=Math.hypot(rt[i][0]-rt[i-1][0],rt[i][1]-rt[i-1][1]);return a+s},0);
+    const area=r.p.total*r.p.ew,rate=area/(r.s.makespan/60);
+    const zl=g.zones.map((z,i)=>'<tr><td><span class="sw" style="background:'+ZCOL[i%ZCOL.length]+'"></span>Zone '+(i+1)+(z.parent>=0?' <small>(dans la zone '+(z.parent+1)+')</small>':'')+((r.zopts[i]||{}).on!==false&&Array.isArray((r.zopts[i]||{}).robots)&&r.zopts[i].robots.length?' <small>· '+r.zopts[i].robots.map(x=>'R'+(x+1)).join(', ')+'</small>':'')+'</td><td class="n">'+fmt(z.area)+' m²</td><td class="n">'+((r.zopts[i]||{}).on===false?'<span class="offz">non tondue</span>':((r.zopts[i]||{}).passes||1)+' × · '+(r.angles[i]??'–')+'°')+'</td><td class="n">'+((r.zopts[i]||{}).height||50)+' mm</td><td class="n">'+(z.excl.length||'–')+'</td></tr>').join('');
+    const rob=r.s.robots.map((x,i)=>'<tr><td>R'+(i+1)+' <small>'+MODELS[x.model||'mk2-10'].name+'</small></td><td class="n">'+fmt(r.p.zones[i].area)+' m²</td><td class="n">'+hm(x.mowT)+'</td><td class="n">'+x.cycles+'</td><td class="n">'+hm(x.end)+'</td></tr>').join('');
+    return '<section class="card"><div class="ch"><span class="num">'+(k+1)+'</span><div><h2>'+h(t.name)+'</h2><p class="sub">'+h([t.client,t.address].filter(Boolean).join(' · '))+'</p></div><div class="big"><b>'+fmt(g.area)+' m²</b><span>'+fmt(g.area/10000,2)+' ha à tondre</span></div></div>'+
+      planSVG(t,r,764,560)+
+      '<div class="cols"><div><h3>Zones de tonte</h3><table><tr><th>Zone</th><th class="n">Surface</th><th class="n">Passages · sens</th><th class="n">Coupe</th><th class="n">Excl.</th></tr>'+zl+'</table>'+
+      '<p class="meta">'+(exN?exN+' zone'+(exN>1?'s':'')+' d’exclusion ('+fmt(exA)+' m²) · ':'')+(g.routes.length?g.routes.length+' route'+(g.routes.length>1?'s':'')+' de passage ('+fmt(rl)+' m) · ':'')+'base de charge '+(t.base?'placée':'automatique')+'</p></div>'+
+      '<div><h3>Simulation</h3><div class="kp"><div><b>'+hm(r.s.makespan)+'</b><span>une tonte complète, recharges comprises</span></div><div><b>'+fmt(rate)+'</b><span>m²/h pour la flotte</span></div></div>'+
+      '<table><tr><th>Robot</th><th class="n">Surface</th><th class="n">Coupe</th><th class="n">Cycles</th><th class="n">Fini après</th></tr>'+rob+'</table>'+
+      '<p class="meta">'+fleetTxt(r)+' · '+st.speed+' m/s'+(st.cross!=='off'?' · tonte croisée à '+st.cross+'°':'')+'</p></div></div>'+
+      '<div class="costr"><h3>Estimation tarifaire</h3>'+costHTML(r.cost)+'</div></section>'}).join('');
+  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rapport de tonte'+(title?' – '+h(title):'')+'</title>'+
+  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap"><style>'+
+  ':root{--g:#2f5216;--a:#558f1f;--ink:#1b2418;--mut:#5b6a55;--line:#d3dccb;--bg:#f3f6ef}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Source Sans 3",system-ui,sans-serif}'+
+  '.page{max-width:800px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:18px}'+
+  'header{background:var(--g);color:#eaf5dc;border-radius:12px;padding:22px 24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}header img{width:220px;max-width:100%}'+
+  'header h1{font:700 24px "Chakra Petch",sans-serif;margin:10px 0 2px;color:#fff}header p{margin:0;opacity:.85}.hr{text-align:right;font-size:13px}'+
+  '.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}.tot div{background:#fff;padding:12px 14px}.tot b{display:block;font:600 24px "Chakra Petch",sans-serif}.tot span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}'+
+  'table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}'+
+  '.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;break-inside:avoid;page-break-inside:avoid}'+
+  '.ch{display:flex;gap:12px;align-items:center}.num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--a);color:#fff;display:grid;place-items:center;font:700 16px "Chakra Petch",sans-serif}'+
+  '.ch h2{font:700 19px "Chakra Petch",sans-serif;margin:0}.sub{margin:0;color:var(--mut);font-size:13px}.big{margin-left:auto;text-align:right}.big b{display:block;font:700 22px "Chakra Petch",sans-serif;color:var(--a)}.big span{font-size:12px;color:var(--mut)}'+
+  '.planw{max-width:100%;margin:0 auto;border-radius:8px;overflow:hidden;background:#1d241b;-webkit-print-color-adjust:exact;print-color-adjust:exact}.plan{position:relative;overflow:hidden;transform-origin:0 0}.plan img{position:absolute;width:256px;height:256px}.plan svg{position:absolute;left:0;top:0;font-family:"Source Sans 3",sans-serif}'+
+  '.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:640px){.cols{grid-template-columns:1fr}.tot{grid-template-columns:1fr}}h3{font:600 13px "Chakra Petch",sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin:0 0 6px}'+
+  '.offz{color:#b91c1c;font-weight:600}.costr .tot{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:8px}.costr .tot div{background:#fff;padding:8px 12px}.costr .tot b{display:block;font:700 20px "Chakra Petch",sans-serif;color:var(--a)}.costr .tot span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}.costr .note{font-size:11.5px;color:var(--mut);margin:6px 0 0}.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}.meta{font-size:12px;color:var(--mut);margin:8px 0 0}'+
+  '.kp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.kp div{background:var(--bg);border-radius:8px;padding:8px 10px}.kp b{display:block;font:700 18px "Chakra Petch",sans-serif}.kp span{font-size:11.5px;color:var(--mut)}'+
+  '.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mut)}.legend i{display:inline-block;width:18px;height:10px;margin-right:5px;vertical-align:0;border-radius:2px}'+
+  'footer{font-size:11.5px;color:var(--mut);text-align:center}.bar{display:flex;justify-content:flex-end}.bar button{font:600 14px "Chakra Petch",sans-serif;background:var(--a);color:#fff;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}'+
+  '@media print{body{background:#fff}.bar{display:none}.page{padding:0}.card{border-color:#ccc}header,.num,.plan{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:12mm}}'+
+  '</style></head><body><div class="page"><div class="bar"><button onclick="print()">Imprimer / enregistrer en PDF</button></div>'+
+  '<header><div><img src="'+logo+'" alt="Novogarden"><h1>Rapport de cartographie et de tonte</h1><p>'+(title?h(title):(clients.length===1?h(clients[0]):'Terrains Novogarden'))+'</p></div><div class="hr">'+today+'<br>Romain Marlier · 06 35 58 47 00<br>contact@novogardenhub.com</div></header>'+
+  '<div class="tot"><div><span>Terrains</span><b>'+rows.length+'</b></div><div><span>Surface à tondre</span><b>'+fmt(tot)+' m²</b></div><div><span>Soit</span><b>'+fmt(tot/10000,2)+' ha</b></div></div>'+
+  '<section class="card"><h3>Récapitulatif</h3><table><tr><th>Terrain</th><th>Zones</th><th class="n">Surface</th><th class="n">Robots</th><th class="n">Durée d’une tonte</th><th class="n">Cycles</th><th class="n">Prix / tonte*</th><th class="n">Par an</th></tr>'+sum+'<tr><td><b>Total</b></td><td></td><td class="n"><b>'+fmt(tot)+' m²</b></td><td></td><td></td><td></td><td class="n"><b>'+eur(totT)+'</b></td><td class="n"><b>'+eur(totY)+'</b></td></tr></table>'+
+  '<p class="meta">* Tarif Pack Sérénité ramené à la tonte, selon la grille Novogarden (TTC). « Par an » : nombre de tontes annuel réglé pour chaque terrain.</p>'+
+  '<div class="legend" style="margin-top:10px"><span><i style="background:#7fd04b"></i>Zones de tonte (numérotées)</span><span><i style="background:repeating-linear-gradient(45deg,#ef4444 0 3px,rgba(239,68,68,.3) 3px 7px)"></i>Zones d’exclusion</span><span><i style="background:repeating-linear-gradient(90deg,#facc15 0 8px,transparent 8px 12px)"></i>Routes de passage</span></div></section>'+
+  cards+'<footer>Simulation Novogarden, robots MK I / MK II (coupe 40,6 cm). Zones grisées : non tondues. Durées indicatives : pente, hauteur d’herbe et météo les font varier. Fond de plan : orthophotos © IGN – Géoplateforme, Licence Ouverte Etalab 2.0.</footer></div></body></html>'}
+
+renderList();renderTerrain();recompute(true);
+if(terrains.length)openTerrain(terrains[0]);
+
+// ================= ESPACE COMMUNES =================
+(function(){
+const DEST='contact@novogardenhub.com', PAGE_URL='https://novogarden.github.io/communes.html', CSTORE='novogarden-communes-v1';
+// packs : grille Novogarden ramenée à la tonte ; Saison 20 et 30 prolongent la dégressivité (environ −11 % par tonte à chaque doublement)
+const SER=GRID.ser.map(v=>v/10);
+const PACKS=[{k:'solo',n:1,name:'Solo',per:GRID.solo},{k:'ess',n:5,name:'Essentiel',per:GRID.ess.map(v=>v/5)},{k:'ser',n:10,name:'Sérénité',per:SER},
+  {k:'s20',n:20,name:'Saison 20',per:SER.map(v=>Math.round(v*0.892*10)/10)},{k:'s30',n:30,name:'Saison 30',per:SER.map(v=>Math.round(v*0.834*10)/10)}];
+const unit=(area,p)=>{if(area<=0)return 0;const i=GRID.tr.findIndex(t=>area<=t);return i>=0?p.per[i]:p.per[3]*area/7000};
+let C={commune:'',nom:'',fonction:'',mail:'',tel:'',pack:'ser',sent:null,confirmed:null};
+try{Object.assign(C,JSON.parse(localStorage.getItem(CSTORE)||'{}'))}catch(e){}
+let admin=false;
+const saveC=()=>{if(admin)return;try{localStorage.setItem(CSTORE,JSON.stringify(C))}catch(e){}};
+const F={cCommune:'commune',cNom:'nom',cFonction:'fonction',cMail:'mail',cTel:'tel'};
+Object.entries(F).forEach(([id,k])=>{$(id).value=C[k]||'';$(id).addEventListener('input',()=>{C[k]=$(id).value;if(k==='commune')$('tClient').value=C.commune;saveC();renderDevis()})});
+$('tClient').value=C.commune;
+// zones d'un espace vert enregistré, avec les options (zone active, passages) gardées par le simulateur
+function zonesOf(t){const keep=cur;cur=JSON.parse(JSON.stringify(t));let g;try{g=geo()}finally{cur=keep;if(cur.outer)geo()}
+  const zo=(t.settings&&t.settings.zopts)||[];return g.zones.map((z,k)=>({area:z.area,on:!(zo[k]&&zo[k].on===false),passes:Math.max(1,(zo[k]&&zo[k].passes)|0)})).filter(z=>z.on&&z.area>=1)}
+function quote(){const p=PACKS.find(x=>x.k===C.pack)||PACKS[2];
+  const lines=terrains.map(t=>{const zs=zonesOf(t);const per=zs.reduce((a,z)=>a+unit(z.area,p)*z.passes,0);return {name:t.name,area:zs.reduce((a,z)=>a+z.area,0),unit:per,total:per*p.n,big:zs.some(z=>z.area>7000)}}).filter(l=>l.area>=1);
+  return {p,lines,area:lines.reduce((a,l)=>a+l.area,0),total:lines.reduce((a,l)=>a+l.total,0),big:lines.some(l=>l.big)}}
+function renderPacks(){$('packs').innerHTML=PACKS.map(p=>{const sv=p.k==='solo'?0:Math.round((1-p.per[0]/GRID.solo[0])*100);
+  return '<button type="button" class="pk" data-k="'+p.k+'" aria-pressed="'+(C.pack===p.k)+'"><b>'+esc(p.name)+'</b><span>'+p.n+' tonte'+(p.n>1?'s':'')+'</span>'+(sv?'<span class="save">−'+sv+' % / tonte</span>':'<span>à l’unité</span>')+'</button>'}).join('')}
+$('packs').onclick=e=>{const b=e.target.closest('.pk');if(!b||C.sent)return;C.pack=b.dataset.k;saveC();renderPacks();renderDevis()};
+const mailOk=()=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((C.mail||'').trim());
+function renderDevis(){const q=quote();
+  $('devisTbl').innerHTML=q.lines.length?'<table class="dtable"><tr><th>Espace vert</th><th class="n">Surface</th><th class="n">Par tonte</th><th class="n">'+q.p.n+' tonte'+(q.p.n>1?'s':'')+'</th></tr>'+
+    q.lines.map(l=>'<tr><td>'+esc(l.name)+'</td><td class="n">'+fmt(l.area)+' m²</td><td class="n">'+eur(l.unit)+'</td><td class="n">'+eur(l.total)+'</td></tr>').join('')+
+    '<tr><td><b>Total</b></td><td class="n"><b>'+fmt(q.area)+' m²</b></td><td></td><td class="n"><b>'+eur(q.total)+'</b></td></tr></table>'
+    :'<p class="hint">Enregistrez au moins un espace vert pour voir votre prix.</p>';
+  $('devisLbl').textContent='Pack '+q.p.name+' · '+q.p.n+' tonte'+(q.p.n>1?'s':'')+' par espace';$('devisTot').textContent=eur(q.total);
+  $('devisNote').textContent='Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
+  const ok=q.lines.length&&(C.commune||'').trim()&&(C.nom||'').trim()&&mailOk();
+  $('sendBtn').hidden=admin||!!C.sent;$('sendBtn').disabled=!ok;
+  if(!C.sent&&!admin)$('sendMsg').textContent=ok?'':'Pour valider : au moins un espace vert enregistré, la commune, votre nom et votre e-mail.';
+  renderCStatus();return q}
+function renderCStatus(){const el=$('cStatus');
+  if(C.confirmed){$('cStatusSec').hidden=false;el.className='cstatus ok';el.innerHTML='<b>Devis confirmé par Novogarden</b><span>Le '+esc(C.confirmed)+' · réf. '+esc(C.sent?C.sent.ref:'')+'</span><span>Nous vous recontactons pour planifier le premier passage.</span>'}
+  else if(C.sent){$('cStatusSec').hidden=false;el.className='cstatus wait';el.innerHTML='<b>Demande envoyée, en attente de confirmation</b><span>Le '+esc(C.sent.date)+' · réf. '+esc(C.sent.ref)+'</span><span>Novogarden vérifie vos espaces verts et vous confirme le devis par e-mail.</span>'+(admin?'':'<button class="btn ghost small" type="button" id="newReq">Faire une nouvelle demande</button>')}
+  else $('cStatusSec').hidden=true;
+  const nr=$('newReq');if(nr)nr.onclick=()=>{C.sent=null;C.confirmed=null;saveC();renderPacks();renderDevis()}}
+// le devis suit chaque enregistrement ou suppression d'espace vert
+const _rl=renderList;renderList=function(){_rl();renderDevis()};
+const today=()=>new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+const r6=ll=>(ll||[]).map(p=>[+(+p[0]).toFixed(6),+(+p[1]).toFixed(6)]);
+const b64e=o=>{const u=new TextEncoder().encode(JSON.stringify(o));let b='';u.forEach(c=>b+=String.fromCharCode(c));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t);return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))};
+function payload(){return {c:C.commune,n:C.nom,f:C.fonction,m:C.mail,t:C.tel,p:C.pack,r:C.sent&&C.sent.ref,d:C.sent&&C.sent.date,
+  g:terrains.map(t=>({n:t.name,a:t.address||'',o:r6(t.outer),x:(t.extra||[]).map(r6),h:(t.holes||[]).map(r6),z:((t.settings&&t.settings.zopts)||[]).map(z=>[z.on===false?0:1,z.passes||1])}))}}
+function fromPayload(o){C={commune:o.c||'',nom:o.n||'',fonction:o.f||'',mail:o.m||'',tel:o.t||'',pack:o.p||'ser',sent:o.r?{ref:o.r,date:o.d}:null,confirmed:o.k||null};
+  return (o.g||[]).map((t,i)=>({id:'c'+i,name:t.n,client:o.c||'',address:t.a,outer:t.o,extra:t.x||[],holes:t.h||[],routes:[],base:null,settings:{zopts:(t.z||[]).map(z=>({on:!!z[0],passes:z[1]||1}))},area:0}))}
+$('sendBtn').onclick=async()=>{const q=quote();if(!q.lines.length)return;
+  const ref='NG-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+  C.sent={ref,date:today()};const adminUrl=PAGE_URL+'#admin='+b64e(payload());
+  const body={_subject:'Demande de devis commune — '+C.commune+' ('+ref+')',_replyto:C.mail,_template:'box',_captcha:'false',
+    Commune:C.commune,Interlocuteur:C.nom+(C.fonction?' — '+C.fonction:''),Email:C.mail,Telephone:C.tel||'—',
+    Pack:q.p.name+' ('+q.p.n+' tontes par espace vert)',Espaces_verts:q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m², '+eur(l.unit)+' / tonte, '+eur(l.total)).join('\n'),
+    Surface_totale:fmt(q.area)+' m²',Total_TTC:eur(q.total),Reference:ref,Valider_le_devis:adminUrl};
+  $('sendBtn').disabled=true;$('sendMsg').textContent='Envoi en cours…';
+  try{const r=await fetch('https://formsubmit.co/ajax/'+DEST,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false||j.success==='false')throw new Error(j.message||'refus');
+    saveC();$('sendMsg').textContent='Demande envoyée. Vous recevrez la confirmation par e-mail.';renderDevis()}
+  catch(e){C.sent=null;$('sendMsg').textContent='L’envoi n’a pas abouti. Réessayez, ou appelez-nous au 06 35 58 47 00.';$('sendBtn').disabled=false}};
+let confUrl='';
+$('confirmBtn').onclick=()=>{const o=payload();o.k=today();confUrl=PAGE_URL+'#devis='+b64e(o);C.confirmed=o.k;$('confLink').textContent=confUrl;$('confirmOut').hidden=false;renderDevis()};
+$('confCopy').onclick=async()=>{try{await navigator.clipboard.writeText(confUrl);$('confCopy').textContent='Lien copié'}catch(e){$('confCopy').textContent='Copie impossible'}};
+$('confMail').onclick=()=>{const q=quote();
+  const body='Bonjour '+C.nom+',\n\nJe vous confirme votre devis Novogarden pour la commune de '+C.commune+' (réf. '+(C.sent?C.sent.ref:'')+') :\n'+
+    q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m²').join('\n')+'\nPack '+q.p.name+' ('+q.p.n+' tontes par espace vert) : '+eur(q.total)+' TTC.\n\nVotre espace commune affiche désormais la confirmation :\n'+confUrl+
+    '\n\nJe reviens vers vous pour planifier le premier passage.\n\nBien cordialement,\nRomain Marlier\nNovogarden\n06 35 58 47 00';
+  location.href='mailto:'+encodeURIComponent(C.mail)+'?subject='+encodeURIComponent('Confirmation de votre devis Novogarden — '+C.commune)+'&body='+encodeURIComponent(body)};
+function boot(){const h=location.hash;
+  try{if(h.startsWith('#admin=')){admin=true;terrains=fromPayload(b64d(h.slice(7)));$('adminBar').hidden=false;$('adminSec').hidden=false}
+    else if(h.startsWith('#devis=')){terrains=fromPayload(b64d(h.slice(7)));persist();saveC();history.replaceState(null,'',location.pathname)}}
+  catch(e){mode('Lien illisible ou incomplet.',true)}
+  terrains.forEach(t=>{if(!t.area)t.area=zonesOf(t).reduce((a,z)=>a+z.area,0)});
+  Object.entries(F).forEach(([id,k])=>$(id).value=C[k]||'');$('tClient').value=C.commune;
+  renderPacks();renderList();
+  if((h.startsWith('#admin=')||h.startsWith('#devis='))&&terrains.length){const all=L.featureGroup(terrains.map(t=>L.polygon([t.outer,...(t.extra||[])])));map.fitBounds(all.getBounds(),{padding:[30,30],maxZoom:19});openTerrain(terrains[0])}}
+boot();
+})();
+})();
+</script>
+</body>
+</html>
