@@ -151,11 +151,33 @@ th:first-child,td:first-child{text-align:left}
 .parcel-tip{font-family:var(--f-mono);font-size:12px}
 [hidden]{display:none!important}
 .cmn-step{background:var(--accent);color:var(--accent-ink);border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;margin-right:6px;vertical-align:1px}
-.packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:6px}
-.pk{border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;background:var(--bg);text-align:left;font:inherit;color:var(--ink);display:flex;flex-direction:column;gap:2px}
-.pk b{font-family:var(--f-display);font-size:14px}.pk span{font-size:12px;color:var(--muted)}
+.bar{display:none!important}
+.plist{display:flex;flex-direction:column;gap:10px}
+.pc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.pc[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.pc .hd{display:flex;align-items:center;gap:8px}
+.pc .dot{width:12px;height:12px;border-radius:3px;flex:none}
+.pc .nm{font-family:var(--f-display);font-weight:600;font-size:15px;background:none;border:0;color:var(--ink);padding:0;cursor:pointer;text-align:left;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .ar{font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pc .del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;padding:0 2px}.pc .del:hover{color:var(--danger)}
+.pk3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.pk{border:1px solid var(--line);border-radius:7px;padding:6px 7px;cursor:pointer;background:var(--surface);text-align:left;font:inherit;color:var(--ink);display:flex;flex-direction:column;gap:1px}
+.pk b{font-family:var(--f-display);font-size:13px}.pk span{font-size:11.5px;color:var(--muted)}
 .pk[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .pk .save{color:var(--accent);font-weight:700}
+.fq{display:flex;align-items:center;gap:10px;font-size:13px}
+.fq input{flex:1;accent-color:var(--accent)}
+.fq output{font-family:var(--f-display);font-weight:600;min-width:118px;text-align:right}
+.season{display:flex;align-items:center;gap:8px}
+.play{width:30px;height:30px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer;font-size:12px;flex:none;display:flex;align-items:center;justify-content:center}
+.track2{position:relative;flex:1;height:28px;border-radius:6px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.track2 .tk{position:absolute;top:3px;width:4px;height:13px;margin-left:-2px;border-radius:2px;background:color-mix(in srgb,var(--accent) 35%,transparent);transition:background .2s,transform .2s}
+.track2 .tk.on{background:var(--accent);transform:scaleY(1.15)}
+.track2 .cur{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.7;left:0}
+.track2 .mo{position:absolute;bottom:0;font-size:8.5px;color:var(--muted);transform:translateX(-50%);line-height:1}
+.cnt{font-family:var(--f-display);font-weight:700;font-size:15px;min-width:64px;text-align:right;white-space:nowrap}
+.cnt small{font-family:var(--f-body);font-weight:400;font-size:11.5px;color:var(--muted);display:block}
+.pr{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}.pr b{color:var(--ink);font-variant-numeric:tabular-nums}
 .dtotal{display:flex;justify-content:space-between;align-items:baseline;background:var(--brand);color:#fff;border-radius:8px;padding:12px 14px;gap:10px}
 .dtotal span{font-size:13px;opacity:.85}.dtotal b{font-family:var(--f-display);font-size:24px;white-space:nowrap}
 .dtable{width:100%;border-collapse:collapse;font-size:13px}.dtable th,.dtable td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
@@ -176,26 +198,13 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
     <div class="brand">
       <img class="logo" alt="Novogarden — tontes robotisées" src="data:image/png;base64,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">
       <h1>Espace communes</h1>
-      <p>Dessinez vos espaces verts sur la vue satellite, choisissez votre pack : le prix s'affiche tout de suite et la tonte se simule sous vos yeux.</p>
+      <p>Dessinez vos espaces verts, choisissez pour chacun son pack et sa fréquence de tonte : le prix s'affiche tout de suite.</p>
     </div>
 
     <div class="adminbar" id="adminBar" hidden>MODE NOVOGARDEN — validation de la demande</div>
     <div class="sec" id="cStatusSec" hidden><div class="cstatus" id="cStatus"></div></div>
-    <div class="sec" id="communeSec">
-      <h2><span><span class="cmn-step">1</span>Votre commune</span></h2>
-      <div class="field"><label for="cCommune">Commune</label><input type="text" id="cCommune" autocomplete="organization" placeholder="Ex. Tinchebray-Bocage"></div>
-      <div class="row2">
-        <div class="field"><label for="cNom">Interlocuteur</label><input type="text" id="cNom" autocomplete="name"></div>
-        <div class="field"><label for="cFonction">Fonction</label><input type="text" id="cFonction" placeholder="Ex. services techniques"></div>
-      </div>
-      <div class="row2">
-        <div class="field"><label for="cMail">E-mail</label><input type="email" id="cMail" autocomplete="email"></div>
-        <div class="field"><label for="cTel">Téléphone</label><input type="tel" id="cTel" autocomplete="tel"></div>
-      </div>
-    </div>
-
     <div class="sec">
-      <h2><span><span class="cmn-step">2</span>Trouver un espace vert</span></h2>
+      <h2><span><span class="cmn-step">1</span>Trouver un espace vert</span></h2>
       <div class="search">
         <input type="search" id="q" placeholder="Adresse, lieu-dit, commune…" autocomplete="off" aria-label="Rechercher une adresse">
         <div class="sugg" id="sugg" hidden></div>
@@ -205,7 +214,7 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
     <div class="sec" id="terrainSec">
       <h2><span id="tTitle">Nouvel espace vert</span><button class="btn ghost small" id="newBtn" type="button">+ Nouveau</button></h2>
       <div id="noShape">
-        <p class="hint">Centre la carte sur le terrain, puis :</p>
+        <p class="hint">Centrez la carte sur l’espace vert, puis :</p>
         <div class="btns">
           <button class="btn" type="button" id="parcelBtn" hidden>Cliquer une parcelle</button>
           <button class="btn" type="button" id="drawBtn">Dessiner le contour</button>
@@ -220,8 +229,8 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
           <button class="btn ghost small" type="button" id="zoneDrawBtn">+ Zone (dessin)</button>
           <button class="btn ghost small" type="button" id="zoneParcelBtn" hidden>+ Autre zone (parcelle)</button>
           <button class="btn ghost small" type="button" id="holeBtn">+ Zone d'exclusion</button>
-          <button class="btn ghost small" type="button" id="routeBtn">+ Route de passage</button>
-          <button class="btn ghost small" type="button" id="baseBtn">Placer la base de charge</button>
+          <button class="btn ghost small" type="button" id="routeBtn" hidden>+ Route de passage</button>
+          <button class="btn ghost small" type="button" id="baseBtn" hidden>Placer la base de charge</button>
           <button class="btn ghost small" type="button" id="resetBtn">Effacer le tracé</button>
         </div>
         <div class="field"><label for="tName">Nom</label><input type="text" id="tName" placeholder="Ex. Stade, cimetière, square de la mairie"></div>
@@ -237,8 +246,9 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
     </div>
 
     <div class="sec">
-      <h2><span><span class="cmn-step">3</span>Vos espaces verts</span> <span class="clock" id="count"></span></h2>
-      <div class="tlist" id="tlist"></div>
+      <h2><span><span class="cmn-step">2</span>Vos espaces verts</span> <span class="clock" id="count"></span></h2>
+      <div class="tlist" id="tlist" hidden></div>
+      <div class="plist" id="plist"></div>
       <button class="btn ghost small" type="button" id="reportBtn" hidden>Générer un rapport</button>
       <div id="reportBox" class="report-box" hidden>
         <p class="hint">Coche les terrains à mettre dans le rapport :</p>
@@ -250,12 +260,23 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
     </div>
 
     <div class="sec" id="devisSec">
-      <h2><span><span class="cmn-step">4</span>Votre pack et votre prix</span></h2>
-      <div class="packs" id="packs"></div>
-      <p class="hint">Nombre de tontes de chaque espace vert sur la saison. Plus le pack est grand, plus la tonte revient moins cher.</p>
+      <h2><span><span class="cmn-step">3</span>Votre prix</span></h2>
       <div id="devisTbl"></div>
-      <div class="dtotal"><span id="devisLbl">Total</span><b id="devisTot">0 €</b></div>
+      <div class="dtotal"><span id="devisLbl">Total de la saison</span><b id="devisTot">0 €</b></div>
       <p class="hint" id="devisNote"></p>
+    </div>
+
+    <div class="sec" id="communeSec">
+      <h2><span><span class="cmn-step">4</span>Vos coordonnées</span></h2>
+      <div class="field"><label for="cCommune">Commune</label><input type="text" id="cCommune" autocomplete="organization" placeholder="Ex. Tinchebray-Bocage"></div>
+      <div class="row2">
+        <div class="field"><label for="cNom">Interlocuteur</label><input type="text" id="cNom" autocomplete="name"></div>
+        <div class="field"><label for="cFonction">Fonction</label><input type="text" id="cFonction" placeholder="Ex. services techniques"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="cMail">E-mail</label><input type="email" id="cMail" autocomplete="email"></div>
+        <div class="field"><label for="cTel">Téléphone</label><input type="tel" id="cTel" autocomplete="tel"></div>
+      </div>
       <button class="btn big" type="button" id="sendBtn" disabled>Valider ma demande</button>
       <p class="hint" id="sendMsg"></p>
     </div>
@@ -312,13 +333,13 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
       </div></details>
     </div>
 
-    <div class="sec" id="results" hidden>
+    <div class="sec" id="results" hidden data-commune="off">
       <h2>Résultat</h2>
       <div class="kpis" id="kpis"></div>
       <table id="tbl"></table>
-      <h2 style="margin-top:6px" hidden>Estimation tarifaire</h2>
-      <div class="field" hidden><label for="tpy">Tontes par an <span class="u">pour le total annuel</span></label><input type="number" id="tpy" min="1" max="120" step="1" value="30"></div>
-      <div id="cost" class="cost" hidden></div>
+      <h2 style="margin-top:6px">Estimation tarifaire</h2>
+      <div class="field"><label for="tpy">Tontes par an <span class="u">pour le total annuel</span></label><input type="number" id="tpy" min="1" max="120" step="1" value="30"></div>
+      <div id="cost" class="cost"></div>
     </div>
 
     <div class="foot">
@@ -437,7 +458,7 @@ async function fetchParcel(latlng){
   // les enclaves (étang, autre parcelle au milieu) deviennent des zones d'exclusion
   return {ring:clean(best[0]),holes:best.slice(1).map(clean).filter(h=>h.length>=3),props:f.properties}}
 function startParcel(kind){parcelMode=kind;if(!map.hasLayer(cada))cada.addTo(map);map.getContainer().style.cursor='crosshair';
-  mode(kind==='add'?'Clique la parcelle voisine à ajouter. Elle est fusionnée si elle touche le terrain.':kind==='zone'?'Clique la parcelle de l\u2019autre zone de tonte (elle peut être séparée de la première).':'Cliquez dans la parcelle à tondre.')}
+  mode(kind==='add'?'Clique la parcelle voisine à ajouter. Elle est fusionnée si elle touche le terrain.':kind==='zone'?'Clique la parcelle de l\u2019autre zone de tonte (elle peut être séparée de la première).':'Clique dans la parcelle à tondre.')}
 let baseMode=false;
 $('baseBtn').onclick=()=>{parcelMode=null;baseMode=true;map.getContainer().style.cursor='crosshair';mode('Clique l\u2019endroit des bornes de charge, ou fais glisser l\u2019étiquette BASE sur la carte : elle suit le bord de pelouse le plus proche.')};
 map.on('click',e=>{if(!baseMode||!cur.outer)return;baseMode=false;map.getContainer().style.cursor='';const g=geo();
@@ -481,7 +502,7 @@ $('saveBtn').onclick=()=>{if(!cur.outer)return;const name=$('tName').value.trim(
   const rec={id:cur.id||('t'+Date.now().toString(36)),name,client:$('tClient').value.trim(),address:$('tAddr').value.trim(),outer:cur.outer,extra:cur.extra||[],holes:cur.holes,routes:cur.routes||[],base:cur.base||null,area:netArea(),settings:readSettings(),
     center:allBounds().getCenter(),updatedAt:Date.now()};
   const i=terrains.findIndex(t=>t.id===rec.id);if(i>=0)terrains[i]=Object.assign(terrains[i],rec);else{rec.createdAt=Date.now();terrains.unshift(rec)}
-  cur.id=rec.id;persist();setEditing(false);renderList();renderTerrain();mode('Espace vert enregistré. Il apparaît dans la liste et dans votre prix.')};
+  cur.id=rec.id;persist();setEditing(false);renderList();renderTerrain();mode('Espace vert enregistré. Choisissez son pack et sa fréquence dans « Vos espaces verts ».')};
 let delArm=false;
 $('delBtn').onclick=()=>{if(!delArm){delArm=true;$('delBtn').textContent='Confirmer la suppression';setTimeout(()=>{delArm=false;$('delBtn').textContent='Supprimer'},4000);return}
   terrains=terrains.filter(t=>t.id!==cur.id);persist();delArm=false;$('delBtn').textContent='Supprimer';$('newBtn').click()};
@@ -493,7 +514,7 @@ function renderTerrain(){const has=!!cur.outer;$('noShape').hidden=has;$('hasSha
   $('tTitle').textContent=cur.id?'Terrain enregistré':'Nouveau terrain';$('saveBtn').textContent=cur.id?'Mettre à jour':'Enregistrer';
   if(has){const g=geo();$('areaTxt').innerHTML='<b>'+fmt(g.area)+' m²</b> · '+fmt(g.area/10000,2)+' ha à tondre'+(g.zones.length>1?' · '+g.zones.length+' zones'+(g.zones.some(z=>z.parent>=0)?' (dont '+g.zones.filter(z=>z.parent>=0).length+' imbriquée'+(g.zones.filter(z=>z.parent>=0).length>1?'s':'')+')':''):'')+(g.routes.length?' · '+g.routes.length+' route'+(g.routes.length>1?'s':'')+' de passage':'')+(cur.holes.length?' · '+cur.holes.length+' exclusion'+(cur.holes.length>1?'s':''):'')+'<br>Base de charge : '+(cur.base?'placée':'automatique (bouton « Placer la base » pour la choisir)')}}
 function renderList(){$('count').textContent=terrains.length||'';
-  $('tlist').innerHTML=terrains.length?terrains.map(t=>'<button type="button" class="titem" data-id="'+t.id+'" aria-current="'+(t.id===cur.id)+'"><b>'+esc(t.name)+'</b><span class="ha">'+fmt((t.area||0)/10000,2)+' ha</span><small>'+esc(t.client||t.address||'Sans client')+'</small></button>').join(''):'<p class="hint">Aucun espace vert enregistré. Cherchez un lieu, dessinez le contour, nommez-le puis « Enregistrer ».</p>'}
+  $('tlist').innerHTML=terrains.length?terrains.map(t=>'<button type="button" class="titem" data-id="'+t.id+'" aria-current="'+(t.id===cur.id)+'"><b>'+esc(t.name)+'</b><span class="ha">'+fmt((t.area||0)/10000,2)+' ha</span><small>'+esc(t.client||t.address||'Sans client')+'</small></button>').join(''):'<p class="hint">Aucun terrain enregistré. Cherche une adresse puis dessine le contour du terrain.</p>'}
 $('tlist').onclick=e=>{const b=e.target.closest('.titem');if(!b)return;const t=terrains.find(x=>x.id===b.dataset.id);if(t)openTerrain(t)};
 
 // export / import
@@ -757,12 +778,11 @@ function syncBaseMarker(){if(!plan||!O){if(baseMk){map.removeLayer(baseMk);baseM
 
 // ---------- simulation ----------
 let plan=null,sim=null,G=null,tNow=0,playing=false,lastTs=0,ct=null;
-function restyleZones(){[outerLayer,...extraLayers].forEach((l,k)=>{if(l)l.setStyle({color:ZCOL[k%ZCOL.length],weight:2.5,dashArray:(zopts[k]&&zopts[k].on===false)?'6 6':null})})}
+function restyleZones(){[outerLayer,...extraLayers].forEach((l,k)=>{if(l)l.setStyle({color:ZCOL[k%ZCOL.length],weight:2.5,fill:true,fillColor:ZCOL[k%ZCOL.length],fillOpacity:(zopts[k]&&zopts[k].on===false)?.08:.28,dashArray:(zopts[k]&&zopts[k].on===false)?'6 6':null})})}
 function changed(reset){renderTerrain();restyleZones();clearTimeout(ct);ct=setTimeout(()=>recompute(reset),60)}
 function recompute(reset){G=geo();
   if(!G.outer||G.area<5){plan=sim=null;syncBaseMarker();if(!G.outer){angles=[];$('angles').dataset.key='';renderAngles(G)}$('results').hidden=true;$('gantt').innerHTML='<p class="hint">Choisis ou dessine un terrain pour lancer la simulation.</p>';$('clock').textContent='--:--';draw();return}
-  syncAngles(G);renderAngles(G);G.zones.forEach(zn=>{zn.lab=zoneLabelPt(zn)});$('crossHint').hidden=$('cross').value==='off';plan=buildPlan(G,G.base);sim=schedule(plan);syncBaseMarker();if(reset)tNow=0;tNow=Math.min(tNow,sim.makespan);$('t').value=Math.round(tNow/sim.makespan*1000);
-  $('results').hidden=false;renderStatic();renderDynamic()}
+  syncAngles(G);renderAngles(G);plan=sim=null;syncBaseMarker();$('results').hidden=true;draw()}
 function k_o(){const o=map.latLngToContainerPoint([O.lat0,O.lon0]);const c=Math.cos(O.lat0*Math.PI/180);const e=map.latLngToContainerPoint([O.lat0,O.lon0+100/(111320*c)]);return {o,k:(e.x-o.x)/100}}
 function draw(){const d=window.devicePixelRatio||1;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,ov.width,ov.height);if(!plan||!sim||!O)return;
   const {o,k}=k_o();const toS=p=>[o.x+p[0]*k,o.y+p[1]*k];
@@ -923,82 +943,110 @@ if(terrains.length)openTerrain(terrains[0]);
 // ================= ESPACE COMMUNES =================
 (function(){
 const DEST='contact@novogardenhub.com', PAGE_URL='https://novogarden.github.io/communes.html', CSTORE='novogarden-communes-v1';
-// packs : grille Novogarden ramenée à la tonte ; Saison 20 et 30 prolongent la dégressivité (environ −11 % par tonte à chaque doublement)
-const SER=GRID.ser.map(v=>v/10);
-const PACKS=[{k:'solo',n:1,name:'Solo',per:GRID.solo},{k:'ess',n:5,name:'Essentiel',per:GRID.ess.map(v=>v/5)},{k:'ser',n:10,name:'Sérénité',per:SER},
-  {k:'s20',n:20,name:'Saison 20',per:SER.map(v=>Math.round(v*0.892*10)/10)},{k:'s30',n:30,name:'Saison 30',per:SER.map(v=>Math.round(v*0.834*10)/10)}];
+// saison de tonte : de mi-mars à mi-novembre (34 semaines) ; une tonte toutes les « freq » semaines
+const SEASON_W=34, SEASON_START=new Date(2027,2,15), MONTHS=['mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.'];
+const PACKS=[{k:'solo',n:1,name:'Solo',per:GRID.solo},{k:'ess',n:5,name:'Essentiel',per:GRID.ess.map(v=>v/5)},{k:'ser',n:10,name:'Sérénité',per:GRID.ser.map(v=>v/10)}];
+const packOf=k=>PACKS.find(p=>p.k===k)||PACKS[2];
 const unit=(area,p)=>{if(area<=0)return 0;const i=GRID.tr.findIndex(t=>area<=t);return i>=0?p.per[i]:p.per[3]*area/7000};
-let C={commune:'',nom:'',fonction:'',mail:'',tel:'',pack:'ser',sent:null,confirmed:null};
+const nTontes=f=>Math.ceil(SEASON_W/Math.max(1,Math.min(7,f|0)));
+let C={commune:'',nom:'',fonction:'',mail:'',tel:'',sent:null,confirmed:null};
 try{Object.assign(C,JSON.parse(localStorage.getItem(CSTORE)||'{}'))}catch(e){}
 let admin=false;
 const saveC=()=>{if(admin)return;try{localStorage.setItem(CSTORE,JSON.stringify(C))}catch(e){}};
 const F={cCommune:'commune',cNom:'nom',cFonction:'fonction',cMail:'mail',cTel:'tel'};
 Object.entries(F).forEach(([id,k])=>{$(id).value=C[k]||'';$(id).addEventListener('input',()=>{C[k]=$(id).value;if(k==='commune')$('tClient').value=C.commune;saveC();renderDevis()})});
 $('tClient').value=C.commune;
-// zones d'un espace vert enregistré, avec les options (zone active, passages) gardées par le simulateur
+const opt=t=>{if(!t.cm)t.cm={pack:'ser',freq:2};return t.cm};
 function zonesOf(t){const keep=cur;cur=JSON.parse(JSON.stringify(t));let g;try{g=geo()}finally{cur=keep;if(cur.outer)geo()}
-  const zo=(t.settings&&t.settings.zopts)||[];return g.zones.map((z,k)=>({area:z.area,on:!(zo[k]&&zo[k].on===false),passes:Math.max(1,(zo[k]&&zo[k].passes)|0)})).filter(z=>z.on&&z.area>=1)}
-function quote(){const p=PACKS.find(x=>x.k===C.pack)||PACKS[2];
-  const lines=terrains.map(t=>{const zs=zonesOf(t);const per=zs.reduce((a,z)=>a+unit(z.area,p)*z.passes,0);return {name:t.name,area:zs.reduce((a,z)=>a+z.area,0),unit:per,total:per*p.n,big:zs.some(z=>z.area>7000)}}).filter(l=>l.area>=1);
-  return {p,lines,area:lines.reduce((a,l)=>a+l.area,0),total:lines.reduce((a,l)=>a+l.total,0),big:lines.some(l=>l.big)}}
-function renderPacks(){$('packs').innerHTML=PACKS.map(p=>{const sv=p.k==='solo'?0:Math.round((1-p.per[0]/GRID.solo[0])*100);
-  return '<button type="button" class="pk" data-k="'+p.k+'" aria-pressed="'+(C.pack===p.k)+'"><b>'+esc(p.name)+'</b><span>'+p.n+' tonte'+(p.n>1?'s':'')+'</span>'+(sv?'<span class="save">−'+sv+' % / tonte</span>':'<span>à l’unité</span>')+'</button>'}).join('')}
-$('packs').onclick=e=>{const b=e.target.closest('.pk');if(!b||C.sent)return;C.pack=b.dataset.k;saveC();renderPacks();renderDevis()};
-const mailOk=()=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((C.mail||'').trim());
+  const zo=(t.settings&&t.settings.zopts)||[];return g.zones.map((z,k)=>({area:z.area,on:!(zo[k]&&zo[k].on===false)})).filter(z=>z.on&&z.area>=1)}
+function lineOf(t){const o=opt(t),p=packOf(o.pack),zs=zonesOf(t),area=zs.reduce((a,z)=>a+z.area,0),per=zs.reduce((a,z)=>a+unit(z.area,p),0),n=nTontes(o.freq);
+  return {t,name:t.name,area,p,freq:o.freq,n,per,total:per*n,big:zs.some(z=>z.area>7000)}}
+function quote(){const lines=terrains.map(lineOf).filter(l=>l.area>=1);return {lines,area:lines.reduce((a,l)=>a+l.area,0),total:lines.reduce((a,l)=>a+l.total,0),tontes:lines.reduce((a,l)=>a+l.n,0),big:lines.some(l=>l.big)}}
+const freqTxt=f=>f==1?'chaque semaine':'toutes les '+f+' semaines';
+// ---- cartes des espaces verts
+function renderCards(){const el=$('plist');$('count').textContent=terrains.length||'';
+  if(!terrains.length){el.innerHTML='<p class="hint">Aucun espace vert enregistré. Cherchez un lieu, dessinez le contour, nommez-le puis « Enregistrer ». Vous pouvez en ajouter autant que nécessaire.</p>';return}
+  el.innerHTML=terrains.map((t,i)=>{const l=lineOf(t),o=opt(t),lock=!!C.sent;
+    const ticks=Array.from({length:l.n},(_,k)=>'<i class="tk" style="left:'+((k*o.freq+0.5)/SEASON_W*100)+'%"></i>').join('');
+    const months=MONTHS.map((m,k)=>'<span class="mo" style="left:'+((k*4.33+2)/SEASON_W*100)+'%">'+m+'</span>').join('');
+    return '<div class="pc" data-i="'+i+'" aria-current="'+(t.id===cur.id)+'"><div class="hd"><span class="dot" style="background:'+ZCOL[i%ZCOL.length]+'"></span><button type="button" class="nm" data-open="'+i+'" title="Afficher sur la carte">'+esc(t.name)+'</button><span class="ar">'+fmt(l.area)+' m²</span>'+(lock?'':'<button type="button" class="del" data-del="'+i+'" title="Supprimer">✕</button>')+'</div>'+
+      '<div class="pk3">'+PACKS.map(p=>{const sv=p.k==='solo'?0:Math.round((1-p.per[0]/GRID.solo[0])*100);return '<button type="button" class="pk" data-pk="'+p.k+'" aria-pressed="'+(o.pack===p.k)+'"'+(lock?' disabled':'')+'><b>'+p.name+'</b><span>'+(p.n>1?'pack de '+p.n+' tontes':'à l’unité')+'</span>'+(sv?'<span class="save">−'+sv+' % / tonte</span>':'<span>prix plein</span>')+'</button>'}).join('')+'</div>'+
+      '<div class="fq"><span>Fréquence</span><input type="range" min="1" max="7" step="1" value="'+o.freq+'" data-fq'+(lock?' disabled':'')+' aria-label="Fréquence de tonte en semaines"><output>'+freqTxt(o.freq)+'</output></div>'+
+      '<div class="season"><button type="button" class="play" data-play="'+i+'" title="Voir la saison">▶</button><div class="track2">'+ticks+months+'<div class="cur"></div></div><div class="cnt"><span data-c>'+l.n+'</span> tontes<small>de mars à nov.</small></div></div>'+
+      '<div class="pr"><span>'+eur(l.per)+' / tonte · '+l.p.name+'</span><b>'+eur(l.total)+'</b></div></div>'}).join('')}
+$('plist').addEventListener('click',e=>{const c=e.target.closest('.pc');if(!c)return;const i=+c.dataset.i,t=terrains[i];if(!t)return;
+  const pk=e.target.closest('[data-pk]'),op=e.target.closest('[data-open]'),dl=e.target.closest('[data-del]'),pl=e.target.closest('[data-play]');
+  if(pk&&!C.sent){opt(t).pack=pk.dataset.pk;persist();renderAll()}
+  else if(op){openTerrain(t)}
+  else if(dl&&!C.sent){if(dl.dataset.arm){terrains.splice(i,1);persist();if(cur.id===t.id)$('newBtn').click();else renderAll()}else{dl.dataset.arm=1;dl.textContent='Supprimer ?';setTimeout(()=>{dl.textContent='✕';delete dl.dataset.arm},3000)}}
+  else if(pl){playSeason(i,c)}});
+$('plist').addEventListener('input',e=>{const r=e.target.closest('[data-fq]');if(!r||C.sent)return;const c=r.closest('.pc'),t=terrains[+c.dataset.i];opt(t).freq=+r.value;persist();renderAll()});
+// ▶ : la saison défile, chaque passage s'allume et le compteur monte ; l'espace vert clignote sur la carte à chaque tonte
+let anim=null;
+function playSeason(i,card){if(anim){cancelAnimationFrame(anim.raf);anim=null}
+  const t=terrains[i],o=opt(t),n=nTontes(o.freq);if(cur.id!==t.id)openTerrain(t);card=document.querySelector('.pc[data-i="'+i+'"]');if(!card)return;
+  const tks=[...card.querySelectorAll('.tk')],cn=card.querySelector('[data-c]'),cu=card.querySelector('.cur');tks.forEach(k=>k.classList.remove('on'));cn.textContent='0';
+  const D=3500,t0=performance.now();let last=-1;
+  const step=now=>{const f=Math.min(1,(now-t0)/D),w=f*SEASON_W,done=Math.min(n,Math.floor(w/o.freq+0.5-1e-9)+ (w>=0.5?1:0));
+    cu.style.left=(f*100)+'%';for(let k=0;k<n;k++)tks[k].classList.toggle('on',k<done);cn.textContent=done;
+    if(done!==last){last=done;[outerLayer,...extraLayers].forEach(l=>{if(l){l.setStyle({fillOpacity:.6});setTimeout(()=>restyleZones(),180)}})}
+    if(f<1)anim={raf:requestAnimationFrame(step)};else{cn.textContent=n;anim=null}};
+  anim={raf:requestAnimationFrame(step)}}
 function renderDevis(){const q=quote();
-  $('devisTbl').innerHTML=q.lines.length?'<table class="dtable"><tr><th>Espace vert</th><th class="n">Surface</th><th class="n">Par tonte</th><th class="n">'+q.p.n+' tonte'+(q.p.n>1?'s':'')+'</th></tr>'+
-    q.lines.map(l=>'<tr><td>'+esc(l.name)+'</td><td class="n">'+fmt(l.area)+' m²</td><td class="n">'+eur(l.unit)+'</td><td class="n">'+eur(l.total)+'</td></tr>').join('')+
-    '<tr><td><b>Total</b></td><td class="n"><b>'+fmt(q.area)+' m²</b></td><td></td><td class="n"><b>'+eur(q.total)+'</b></td></tr></table>'
+  $('devisTbl').innerHTML=q.lines.length?'<table class="dtable"><tr><th>Espace vert</th><th>Pack · fréquence</th><th class="n">Tontes</th><th class="n">Prix</th></tr>'+
+    q.lines.map(l=>'<tr><td>'+esc(l.name)+'<br><small>'+fmt(l.area)+' m²</small></td><td>'+l.p.name+'<br><small>'+freqTxt(l.freq)+'</small></td><td class="n">'+l.n+'</td><td class="n">'+eur(l.total)+'</td></tr>').join('')+
+    '<tr><td><b>Total</b><br><small>'+fmt(q.area)+' m²</small></td><td></td><td class="n"><b>'+q.tontes+'</b></td><td class="n"><b>'+eur(q.total)+'</b></td></tr></table>'
     :'<p class="hint">Enregistrez au moins un espace vert pour voir votre prix.</p>';
-  $('devisLbl').textContent='Pack '+q.p.name+' · '+q.p.n+' tonte'+(q.p.n>1?'s':'')+' par espace';$('devisTot').textContent=eur(q.total);
-  $('devisNote').textContent='Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
-  const ok=q.lines.length&&(C.commune||'').trim()&&(C.nom||'').trim()&&mailOk();
+  $('devisTot').textContent=eur(q.total);
+  $('devisNote').textContent='Saison de mi-mars à mi-novembre. Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface et le pack choisi.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
+  const ok=q.lines.length&&(C.commune||'').trim()&&(C.nom||'').trim()&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((C.mail||'').trim());
   $('sendBtn').hidden=admin||!!C.sent;$('sendBtn').disabled=!ok;
   if(!C.sent&&!admin)$('sendMsg').textContent=ok?'':'Pour valider : au moins un espace vert enregistré, la commune, votre nom et votre e-mail.';
+  Object.values(F).forEach(()=>{});Object.keys(F).forEach(id=>$(id).disabled=!!C.sent&&!admin);
   renderCStatus();return q}
 function renderCStatus(){const el=$('cStatus');
   if(C.confirmed){$('cStatusSec').hidden=false;el.className='cstatus ok';el.innerHTML='<b>Devis confirmé par Novogarden</b><span>Le '+esc(C.confirmed)+' · réf. '+esc(C.sent?C.sent.ref:'')+'</span><span>Nous vous recontactons pour planifier le premier passage.</span>'}
-  else if(C.sent){$('cStatusSec').hidden=false;el.className='cstatus wait';el.innerHTML='<b>Demande envoyée, en attente de confirmation</b><span>Le '+esc(C.sent.date)+' · réf. '+esc(C.sent.ref)+'</span><span>Novogarden vérifie vos espaces verts et vous confirme le devis par e-mail.</span>'+(admin?'':'<button class="btn ghost small" type="button" id="newReq">Faire une nouvelle demande</button>')}
+  else if(C.sent){$('cStatusSec').hidden=false;el.className='cstatus wait';el.innerHTML='<b>Demande envoyée, en attente de confirmation</b><span>Le '+esc(C.sent.date)+' · réf. '+esc(C.sent.ref)+'</span><span>Novogarden vérifie vos espaces verts et vous confirme le devis par e-mail.</span>'+(admin?'':'<button class="btn ghost small" type="button" id="newReq">Modifier et refaire une demande</button>')}
   else $('cStatusSec').hidden=true;
-  const nr=$('newReq');if(nr)nr.onclick=()=>{C.sent=null;C.confirmed=null;saveC();renderPacks();renderDevis()}}
-// le devis suit chaque enregistrement ou suppression d'espace vert
-const _rl=renderList;renderList=function(){_rl();renderDevis()};
+  const nr=$('newReq');if(nr)nr.onclick=()=>{C.sent=null;C.confirmed=null;saveC();renderAll()}}
+function renderAll(){renderCards();renderDevis()}
+const _rl=renderList;renderList=function(){_rl();renderAll()};
 const today=()=>new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
 const r6=ll=>(ll||[]).map(p=>[+(+p[0]).toFixed(6),+(+p[1]).toFixed(6)]);
 const b64e=o=>{const u=new TextEncoder().encode(JSON.stringify(o));let b='';u.forEach(c=>b+=String.fromCharCode(c));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const b64d=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t);return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))};
-function payload(){return {c:C.commune,n:C.nom,f:C.fonction,m:C.mail,t:C.tel,p:C.pack,r:C.sent&&C.sent.ref,d:C.sent&&C.sent.date,
-  g:terrains.map(t=>({n:t.name,a:t.address||'',o:r6(t.outer),x:(t.extra||[]).map(r6),h:(t.holes||[]).map(r6),z:((t.settings&&t.settings.zopts)||[]).map(z=>[z.on===false?0:1,z.passes||1])}))}}
-function fromPayload(o){C={commune:o.c||'',nom:o.n||'',fonction:o.f||'',mail:o.m||'',tel:o.t||'',pack:o.p||'ser',sent:o.r?{ref:o.r,date:o.d}:null,confirmed:o.k||null};
-  return (o.g||[]).map((t,i)=>({id:'c'+i,name:t.n,client:o.c||'',address:t.a,outer:t.o,extra:t.x||[],holes:t.h||[],routes:[],base:null,settings:{zopts:(t.z||[]).map(z=>({on:!!z[0],passes:z[1]||1}))},area:0}))}
+function payload(){return {c:C.commune,n:C.nom,f:C.fonction,m:C.mail,t:C.tel,r:C.sent&&C.sent.ref,d:C.sent&&C.sent.date,
+  g:terrains.map(t=>({n:t.name,a:t.address||'',o:r6(t.outer),x:(t.extra||[]).map(r6),h:(t.holes||[]).map(r6),z:((t.settings&&t.settings.zopts)||[]).map(z=>z.on===false?0:1),p:opt(t).pack,q:opt(t).freq}))}}
+function fromPayload(o){C={commune:o.c||'',nom:o.n||'',fonction:o.f||'',mail:o.m||'',tel:o.t||'',sent:o.r?{ref:o.r,date:o.d}:null,confirmed:o.k||null};
+  return (o.g||[]).map((t,i)=>({id:'c'+i,name:t.n,client:o.c||'',address:t.a,outer:t.o,extra:t.x||[],holes:t.h||[],routes:[],base:null,settings:{zopts:(t.z||[]).map(z=>({on:!!z,passes:1}))},cm:{pack:t.p||'ser',freq:t.q||2},area:0}))}
 $('sendBtn').onclick=async()=>{const q=quote();if(!q.lines.length)return;
   const ref='NG-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
   C.sent={ref,date:today()};const adminUrl=PAGE_URL+'#admin='+b64e(payload());
   const body={_subject:'Demande de devis commune — '+C.commune+' ('+ref+')',_replyto:C.mail,_template:'box',_captcha:'false',
     Commune:C.commune,Interlocuteur:C.nom+(C.fonction?' — '+C.fonction:''),Email:C.mail,Telephone:C.tel||'—',
-    Pack:q.p.name+' ('+q.p.n+' tontes par espace vert)',Espaces_verts:q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m², '+eur(l.unit)+' / tonte, '+eur(l.total)).join('\n'),
-    Surface_totale:fmt(q.area)+' m²',Total_TTC:eur(q.total),Reference:ref,Valider_le_devis:adminUrl};
+    Espaces_verts:q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m², pack '+l.p.name+', '+freqTxt(l.freq)+' ('+l.n+' tontes), '+eur(l.per)+' / tonte, '+eur(l.total)).join('\n'),
+    Surface_totale:fmt(q.area)+' m²',Tontes_saison:String(q.tontes),Total_TTC:eur(q.total),Reference:ref,Valider_le_devis:adminUrl};
   $('sendBtn').disabled=true;$('sendMsg').textContent='Envoi en cours…';
   try{const r=await fetch('https://formsubmit.co/ajax/'+DEST,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false||j.success==='false')throw new Error(j.message||'refus');
-    saveC();$('sendMsg').textContent='Demande envoyée. Vous recevrez la confirmation par e-mail.';renderDevis()}
+    saveC();$('sendMsg').textContent='Demande envoyée. Vous recevrez la confirmation par e-mail.';renderAll()}
   catch(e){C.sent=null;$('sendMsg').textContent='L’envoi n’a pas abouti. Réessayez, ou appelez-nous au 06 35 58 47 00.';$('sendBtn').disabled=false}};
 let confUrl='';
 $('confirmBtn').onclick=()=>{const o=payload();o.k=today();confUrl=PAGE_URL+'#devis='+b64e(o);C.confirmed=o.k;$('confLink').textContent=confUrl;$('confirmOut').hidden=false;renderDevis()};
 $('confCopy').onclick=async()=>{try{await navigator.clipboard.writeText(confUrl);$('confCopy').textContent='Lien copié'}catch(e){$('confCopy').textContent='Copie impossible'}};
 $('confMail').onclick=()=>{const q=quote();
   const body='Bonjour '+C.nom+',\n\nJe vous confirme votre devis Novogarden pour la commune de '+C.commune+' (réf. '+(C.sent?C.sent.ref:'')+') :\n'+
-    q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m²').join('\n')+'\nPack '+q.p.name+' ('+q.p.n+' tontes par espace vert) : '+eur(q.total)+' TTC.\n\nVotre espace commune affiche désormais la confirmation :\n'+confUrl+
+    q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m², pack '+l.p.name+', '+freqTxt(l.freq)+' ('+l.n+' tontes) : '+eur(l.total)).join('\n')+'\nTotal de la saison : '+eur(q.total)+' TTC.\n\nVotre espace commune affiche désormais la confirmation :\n'+confUrl+
     '\n\nJe reviens vers vous pour planifier le premier passage.\n\nBien cordialement,\nRomain Marlier\nNovogarden\n06 35 58 47 00';
   location.href='mailto:'+encodeURIComponent(C.mail)+'?subject='+encodeURIComponent('Confirmation de votre devis Novogarden — '+C.commune)+'&body='+encodeURIComponent(body)};
 function boot(){const h=location.hash;
   try{if(h.startsWith('#admin=')){admin=true;terrains=fromPayload(b64d(h.slice(7)));$('adminBar').hidden=false;$('adminSec').hidden=false}
     else if(h.startsWith('#devis=')){terrains=fromPayload(b64d(h.slice(7)));persist();saveC();history.replaceState(null,'',location.pathname)}}
   catch(e){mode('Lien illisible ou incomplet.',true)}
-  terrains.forEach(t=>{if(!t.area)t.area=zonesOf(t).reduce((a,z)=>a+z.area,0)});
+  terrains.forEach(t=>{opt(t);if(!t.area)t.area=zonesOf(t).reduce((a,z)=>a+z.area,0)});
   Object.entries(F).forEach(([id,k])=>$(id).value=C[k]||'');$('tClient').value=C.commune;
-  renderPacks();renderList();
-  if((h.startsWith('#admin=')||h.startsWith('#devis='))&&terrains.length){const all=L.featureGroup(terrains.map(t=>L.polygon([t.outer,...(t.extra||[])])));map.fitBounds(all.getBounds(),{padding:[30,30],maxZoom:19});openTerrain(terrains[0])}}
+  renderList();
+  if((h.startsWith('#admin=')||h.startsWith('#devis='))&&terrains.length){openTerrain(terrains[0]);const all=L.featureGroup(terrains.map(t=>L.polygon([t.outer,...(t.extra||[])])));map.fitBounds(all.getBounds(),{padding:[30,30],maxZoom:19})}}
 boot();
 })();
 })();
