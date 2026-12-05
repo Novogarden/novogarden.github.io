@@ -189,6 +189,31 @@ th:first-child,td:first-child{text-align:left}
 .adminbar{background:#7a3e00;color:#fff;padding:8px 18px;font-family:var(--f-display);letter-spacing:.05em;font-size:13px}
 .linkbox{font-size:12px;word-break:break-all;background:var(--bg);border:1px dashed var(--line);border-radius:6px;padding:8px}
 .btn.big{font-size:16px;padding:12px}
+.st{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.st-on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.st-run{background:var(--accent);color:var(--accent-ink)}
+.st-pause{background:color-mix(in srgb,var(--charge) 22%,transparent);color:var(--ink)}
+.pc.paused{opacity:.82}.pc.paused .dot{background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 4px)!important}
+.track2 .tk.done{background:var(--accent)}
+.track2 .tk.skip{background:repeating-linear-gradient(0deg,var(--muted) 0 2px,transparent 2px 4px)}
+.pz{color:var(--charge);font-weight:600}
+.sub2{font-size:12px;color:var(--muted)}
+.ngpin-wrap{background:none;border:0}
+.ngpin{position:absolute;transform:translate(-50%,-50%);width:max-content;display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.96);color:#14281b;border-radius:999px;padding:4px 11px 4px 4px;box-shadow:0 2px 10px rgba(0,0,0,.35);border:2px solid var(--c);white-space:nowrap;font-family:var(--f-body);cursor:pointer}
+.ngpin .ngseg{display:flex;border-radius:999px;overflow:hidden;border:1px solid rgba(0,0,0,.15)}
+.ngpin .ngseg button svg{width:13px;height:13px;fill:currentColor}
+.ngpin .ngseg button{border:0;width:32px;height:28px;font-size:13px;cursor:pointer;background:#fff;color:#14281b;display:flex;align-items:center;justify-content:center;padding:0}
+.ngpin .ngseg button[aria-pressed="true"][data-tog="play"]{background:#2f7d32;color:#fff}
+.ngpin .ngseg button[aria-pressed="true"][data-tog="pause"]{background:#d98a00;color:#fff}
+.ngpin .ngseg button:disabled{cursor:default}
+.ngpin b{display:block;font-family:var(--f-display);font-size:13px;line-height:1.1}
+.ngpin small{display:block;font-size:11px;color:#4b5b50;line-height:1.2}
+.ngpin.pause{border-style:dashed}
+.ngpin.run small{color:#2f7d32;font-weight:600}
+.ngpin.run .seg button[data-tog="play"][aria-pressed="true"]{animation:ngpulse 1.6s ease-in-out infinite}
+@keyframes ngpulse{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,255,255,.0)}50%{box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}}
+.ngfit{background:#fff;color:#14281b;border:0;border-radius:6px;padding:7px 11px;font:600 12.5px var(--f-body);box-shadow:0 1px 6px rgba(0,0,0,.3);cursor:pointer}
+#cToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#14281b;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.35);z-index:2000;max-width:min(92vw,520px);text-align:center}
 input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 </style>
 </head>
@@ -349,7 +374,7 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
         <input type="file" id="importFile" accept=".json,application/json" hidden>
       </div>
       <span>Vos espaces verts sont gardés dans ce navigateur. Novogarden · 06 35 58 47 00 · contact@novogardenhub.com</span>
-      <span>Orthophotos © IGN – Géoplateforme, Licence Ouverte Etalab 2.0. Robots Novogarden MK I et MK II : coupe 40,6 cm, 0,3 à 1 m/s ; autonomie et recharge réglables par modèle et par chargeur.</span>
+      <span>Orthophotos © IGN – Géoplateforme, Licence Ouverte Etalab 2.0.</span>
     </div>
   </aside>
 
@@ -512,7 +537,7 @@ function openTerrain(t){clearShapes();cur=JSON.parse(JSON.stringify(t));const ho
   if(t.settings)applySettings(t.settings);map.fitBounds(allBounds(),{padding:[30,30],maxZoom:20});mode('');renderTerrain();renderList();changed(true)}
 function renderTerrain(){const has=!!cur.outer;$('noShape').hidden=has;$('hasShape').hidden=!has;$('delBtn').hidden=!cur.id;
   $('tTitle').textContent=cur.id?'Terrain enregistré':'Nouveau terrain';$('saveBtn').textContent=cur.id?'Mettre à jour':'Enregistrer';
-  if(has){const g=geo();$('areaTxt').innerHTML='<b>'+fmt(g.area)+' m²</b> · '+fmt(g.area/10000,2)+' ha à tondre'+(g.zones.length>1?' · '+g.zones.length+' zones'+(g.zones.some(z=>z.parent>=0)?' (dont '+g.zones.filter(z=>z.parent>=0).length+' imbriquée'+(g.zones.filter(z=>z.parent>=0).length>1?'s':'')+')':''):'')+(g.routes.length?' · '+g.routes.length+' route'+(g.routes.length>1?'s':'')+' de passage':'')+(cur.holes.length?' · '+cur.holes.length+' exclusion'+(cur.holes.length>1?'s':''):'')+'<br>Base de charge : '+(cur.base?'placée':'automatique (bouton « Placer la base » pour la choisir)')}}
+  if(has){const g=geo();$('areaTxt').innerHTML='<b>'+fmt(g.area)+' m²</b> · '+fmt(g.area/10000,2)+' ha à tondre'+(g.zones.length>1?' · '+g.zones.length+' zones'+(g.zones.some(z=>z.parent>=0)?' (dont '+g.zones.filter(z=>z.parent>=0).length+' imbriquée'+(g.zones.filter(z=>z.parent>=0).length>1?'s':'')+')':''):'')+(g.routes.length?' · '+g.routes.length+' route'+(g.routes.length>1?'s':'')+' de passage':'')+(cur.holes.length?' · '+cur.holes.length+' exclusion'+(cur.holes.length>1?'s':''):'')}}
 function renderList(){$('count').textContent=terrains.length||'';
   $('tlist').innerHTML=terrains.length?terrains.map(t=>'<button type="button" class="titem" data-id="'+t.id+'" aria-current="'+(t.id===cur.id)+'"><b>'+esc(t.name)+'</b><span class="ha">'+fmt((t.area||0)/10000,2)+' ha</span><small>'+esc(t.client||t.address||'Sans client')+'</small></button>').join(''):'<p class="hint">Aucun terrain enregistré. Cherche une adresse puis dessine le contour du terrain.</p>'}
 $('tlist').onclick=e=>{const b=e.target.closest('.titem');if(!b)return;const t=terrains.find(x=>x.id===b.dataset.id);if(t)openTerrain(t)};
@@ -949,7 +974,7 @@ const PACKS=[{k:'solo',n:1,name:'Solo',per:GRID.solo},{k:'ess',n:5,name:'Essenti
 const packOf=k=>PACKS.find(p=>p.k===k)||PACKS[2];
 const unit=(area,p)=>{if(area<=0)return 0;const i=GRID.tr.findIndex(t=>area<=t);return i>=0?p.per[i]:p.per[3]*area/7000};
 const nTontes=f=>Math.ceil(SEASON_W/Math.max(1,Math.min(7,f|0)));
-let C={commune:'',nom:'',fonction:'',mail:'',tel:'',sent:null,confirmed:null};
+let C={commune:'',nom:'',fonction:'',mail:'',tel:'',sent:null,confirmed:null,confirmedTs:null};
 try{Object.assign(C,JSON.parse(localStorage.getItem(CSTORE)||'{}'))}catch(e){}
 let admin=false;
 const saveC=()=>{if(admin)return;try{localStorage.setItem(CSTORE,JSON.stringify(C))}catch(e){}};
@@ -961,44 +986,84 @@ function zonesOf(t){const keep=cur;cur=JSON.parse(JSON.stringify(t));let g;try{g
   const zo=(t.settings&&t.settings.zopts)||[];return g.zones.map((z,k)=>({area:z.area,on:!(zo[k]&&zo[k].on===false)})).filter(z=>z.on&&z.area>=1)}
 function lineOf(t){const o=opt(t),p=packOf(o.pack),zs=zonesOf(t),area=zs.reduce((a,z)=>a+z.area,0),per=zs.reduce((a,z)=>a+unit(z.area,p),0),n=nTontes(o.freq);
   return {t,name:t.name,area,p,freq:o.freq,n,per,total:per*n,big:zs.some(z=>z.area>7000)}}
-function quote(){const lines=terrains.map(lineOf).filter(l=>l.area>=1);return {lines,area:lines.reduce((a,l)=>a+l.area,0),total:lines.reduce((a,l)=>a+l.total,0),tontes:lines.reduce((a,l)=>a+l.n,0),big:lines.some(l=>l.big)}}
+function quote(){const lines=terrains.filter(t=>C.sent?opt(t).inQuote!==false:opt(t).on!==false).map(lineOf).filter(l=>l.area>=1);return {lines,area:lines.reduce((a,l)=>a+l.area,0),total:lines.reduce((a,l)=>a+l.total,0),tontes:lines.reduce((a,l)=>a+l.n,0),big:lines.some(l=>l.big)}}
 const freqTxt=f=>f==1?'chaque semaine':'toutes les '+f+' semaines';
+// ---- saison et état de chaque espace vert
+const WK=7*864e5;
+function seasonStart(){const now=new Date();let s=new Date(now.getFullYear(),2,15);if(now.getTime()>s.getTime()+SEASON_W*WK)s=new Date(now.getFullYear()+1,2,15);return s}
+function planOf(t){const o=opt(t),s=seasonStart().getTime();return Array.from({length:nTontes(o.freq)},(_,k)=>s+k*o.freq*WK)}
+function pausedAt(o,ts){let on=true;(o.log||[]).forEach(e=>{if(e.ts<=ts)on=e.a==='play'});return !on}
+function doneOf(t){if(!C.confirmed)return 0;const o=opt(t),now=Date.now(),from=C.confirmedTs||0;return planOf(t).filter(d=>d>=from&&d<=now&&!pausedAt(o,d)).length}
+const isOn=t=>opt(t).on!==false;
+function stateOf(t){if(!isOn(t))return {k:'pause',lbl:'En pause',sub:C.confirmed?'Tontes suspendues, Novogarden est prévenu':C.sent?'Novogarden est prévenu':'Non comptée dans le devis'};
+  if(C.confirmed)return {k:'run',lbl:'En cours',sub:'Tontes selon la fréquence choisie'};
+  return {k:'on',lbl:'Activée',sub:C.sent?'Démarre à la validation du devis':'Démarrera à la validation du devis'}}
+const tColor=i=>ZCOL[(i<0?terrains.length:i)%ZCOL.length];
+function seasonHTML(t){const o=opt(t),pl=planOf(t),s0=seasonStart().getTime(),now=Date.now(),from=C.confirmed?(C.confirmedTs||0):Infinity;
+  const ticks=pl.map(d=>{const past=d<=now&&d>=from,cls=past?(pausedAt(o,d)?'skip':'done'):'';return '<i class="tk '+cls+'" style="left:'+(((d-s0)/WK+0.5)/SEASON_W*100)+'%"></i>'}).join('');
+  const months=MONTHS.map((m,k)=>'<span class="mo" style="left:'+((k*4.33+2)/SEASON_W*100)+'%">'+m+'</span>').join('');
+  const f=(now-s0)/(SEASON_W*WK),cur=f>0&&f<1?'<div class="cur" style="left:'+(f*100)+'%"></div>':'';
+  const n=pl.length,d=doneOf(t);
+  return '<div class="season"><div class="track2">'+ticks+months+cur+'</div><div class="cnt">'+(C.confirmed?d+' / '+n:n)+' <small>'+(C.confirmed?'tontes réalisées':'tontes prévues')+'</small></div></div>'}
 // ---- cartes des espaces verts
 function renderCards(){const el=$('plist');$('count').textContent=terrains.length||'';
-  if(!terrains.length){el.innerHTML='<p class="hint">Aucun espace vert enregistré. Cherchez un lieu, dessinez le contour, nommez-le puis « Enregistrer ». Vous pouvez en ajouter autant que nécessaire.</p>';return}
-  el.innerHTML=terrains.map((t,i)=>{const l=lineOf(t),o=opt(t),lock=!!C.sent;
-    const ticks=Array.from({length:l.n},(_,k)=>'<i class="tk" style="left:'+((k*o.freq+0.5)/SEASON_W*100)+'%"></i>').join('');
-    const months=MONTHS.map((m,k)=>'<span class="mo" style="left:'+((k*4.33+2)/SEASON_W*100)+'%">'+m+'</span>').join('');
-    return '<div class="pc" data-i="'+i+'" aria-current="'+(t.id===cur.id)+'"><div class="hd"><span class="dot" style="background:'+ZCOL[i%ZCOL.length]+'"></span><button type="button" class="nm" data-open="'+i+'" title="Afficher sur la carte">'+esc(t.name)+'</button><span class="ar">'+fmt(l.area)+' m²</span>'+(lock?'':'<button type="button" class="del" data-del="'+i+'" title="Supprimer">✕</button>')+'</div>'+
+  if(!terrains.length){el.innerHTML='<p class="hint">Aucun espace vert enregistré. Cherchez un lieu, dessinez le contour, nommez-le puis « Enregistrer ». Vous pouvez en ajouter autant que nécessaire : ils restent tous visibles sur la carte.</p>';return}
+  const lock=!!C.sent;
+  el.innerHTML=terrains.map((t,i)=>{const l=lineOf(t),o=opt(t),st=stateOf(t);
+    return '<div class="pc'+(st.k==='pause'?' paused':'')+'" data-i="'+i+'" aria-current="'+(t.id===cur.id)+'"><div class="hd"><span class="dot" style="background:'+tColor(i)+'"></span><button type="button" class="nm" data-open="'+i+'" title="Afficher sur la carte">'+esc(t.name)+'</button><span class="st st-'+st.k+'">'+st.lbl+'</span><span class="ar">'+fmt(l.area)+' m²</span>'+(lock?'':'<button type="button" class="del" data-del="'+i+'" title="Supprimer">✕</button>')+'</div>'+
+      '<div class="sub2">'+st.sub+' · ▶ / ⏸ sur la parcelle, sur la carte</div>'+
       '<div class="pk3">'+PACKS.map(p=>{const sv=p.k==='solo'?0:Math.round((1-p.per[0]/GRID.solo[0])*100);return '<button type="button" class="pk" data-pk="'+p.k+'" aria-pressed="'+(o.pack===p.k)+'"'+(lock?' disabled':'')+'><b>'+p.name+'</b><span>'+(p.n>1?'pack de '+p.n+' tontes':'à l’unité')+'</span>'+(sv?'<span class="save">−'+sv+' % / tonte</span>':'<span>prix plein</span>')+'</button>'}).join('')+'</div>'+
       '<div class="fq"><span>Fréquence</span><input type="range" min="1" max="7" step="1" value="'+o.freq+'" data-fq'+(lock?' disabled':'')+' aria-label="Fréquence de tonte en semaines"><output>'+freqTxt(o.freq)+'</output></div>'+
-      '<div class="season"><button type="button" class="play" data-play="'+i+'" title="Voir la saison">▶</button><div class="track2">'+ticks+months+'<div class="cur"></div></div><div class="cnt"><span data-c>'+l.n+'</span> tontes<small>de mars à nov.</small></div></div>'+
+      seasonHTML(t)+
       '<div class="pr"><span>'+eur(l.per)+' / tonte · '+l.p.name+'</span><b>'+eur(l.total)+'</b></div></div>'}).join('')}
 $('plist').addEventListener('click',e=>{const c=e.target.closest('.pc');if(!c)return;const i=+c.dataset.i,t=terrains[i];if(!t)return;
-  const pk=e.target.closest('[data-pk]'),op=e.target.closest('[data-open]'),dl=e.target.closest('[data-del]'),pl=e.target.closest('[data-play]');
+  const pk=e.target.closest('[data-pk]'),op=e.target.closest('[data-open]'),dl=e.target.closest('[data-del]');
   if(pk&&!C.sent){opt(t).pack=pk.dataset.pk;persist();renderAll()}
   else if(op){openTerrain(t)}
-  else if(dl&&!C.sent){if(dl.dataset.arm){terrains.splice(i,1);persist();if(cur.id===t.id)$('newBtn').click();else renderAll()}else{dl.dataset.arm=1;dl.textContent='Supprimer ?';setTimeout(()=>{dl.textContent='✕';delete dl.dataset.arm},3000)}}
-  else if(pl){playSeason(i,c)}});
+  else if(dl&&!C.sent){if(dl.dataset.arm){terrains.splice(i,1);persist();if(cur.id===t.id)$('newBtn').click();else renderAll()}else{dl.dataset.arm=1;dl.textContent='Supprimer ?';setTimeout(()=>{dl.textContent='✕';delete dl.dataset.arm},3000)}}});
 $('plist').addEventListener('input',e=>{const r=e.target.closest('[data-fq]');if(!r||C.sent)return;const c=r.closest('.pc'),t=terrains[+c.dataset.i];opt(t).freq=+r.value;persist();renderAll()});
-// ▶ : la saison défile, chaque passage s'allume et le compteur monte ; l'espace vert clignote sur la carte à chaque tonte
-let anim=null;
-function playSeason(i,card){if(anim){cancelAnimationFrame(anim.raf);anim=null}
-  const t=terrains[i],o=opt(t),n=nTontes(o.freq);if(cur.id!==t.id)openTerrain(t);card=document.querySelector('.pc[data-i="'+i+'"]');if(!card)return;
-  const tks=[...card.querySelectorAll('.tk')],cn=card.querySelector('[data-c]'),cu=card.querySelector('.cur');tks.forEach(k=>k.classList.remove('on'));cn.textContent='0';
-  const D=3500,t0=performance.now();let last=-1;
-  const step=now=>{const f=Math.min(1,(now-t0)/D),w=f*SEASON_W,done=Math.min(n,Math.floor(w/o.freq+0.5-1e-9)+ (w>=0.5?1:0));
-    cu.style.left=(f*100)+'%';for(let k=0;k<n;k++)tks[k].classList.toggle('on',k<done);cn.textContent=done;
-    if(done!==last){last=done;[outerLayer,...extraLayers].forEach(l=>{if(l){l.setStyle({fillOpacity:.6});setTimeout(()=>restyleZones(),180)}})}
-    if(f<1)anim={raf:requestAnimationFrame(step)};else{cn.textContent=n;anim=null}};
-  anim={raf:requestAnimationFrame(step)}}
+// ---- toutes les parcelles sur la carte, avec leur interrupteur
+const allLayer=L.layerGroup().addTo(map);
+function tCenter(t){const rs=[t.outer,...(t.extra||[])].filter(r=>r&&r.length>2);let best=rs[0],ba=-1;
+  rs.forEach(r=>{const b=L.polygon(r).getBounds(),a=(b.getNorth()-b.getSouth())*(b.getEast()-b.getWest());if(a>ba){ba=a;best=r}});
+  return zoneLabelPt({outer:best,holes:best===t.outer?(t.holes||[]):[]})||L.polygon(best).getBounds().getCenter()}
+function openKeep(t){if(cur.id===t.id)return;const c=map.getCenter(),z=map.getZoom();openTerrain(t);map.setView(c,z,{animate:false})}
+function pinHTML(t,i,st){const on=isOn(t),dis=admin?' disabled':'',n=planOf(t).length;
+  return '<div class="ngpin '+st.k+'" style="--c:'+tColor(i)+'"><div class="ngseg"><button type="button" data-tog="play" aria-pressed="'+on+'" title="Activer les tontes"'+dis+'><svg viewBox="0 0 12 12"><path d="M3 1.5v9l7.5-4.5z"/></svg></button><button type="button" data-tog="pause" aria-pressed="'+!on+'" title="Mettre en pause"'+dis+'><svg viewBox="0 0 12 12"><rect x="2.2" y="1.5" width="2.8" height="9" rx=".6"/><rect x="7" y="1.5" width="2.8" height="9" rx=".6"/></svg></button></div><span><b>'+esc(t.name)+'</b><small>'+st.lbl+(C.confirmed&&on?' · '+doneOf(t)+'/'+n:'')+'</small></span></div>'}
+function drawAll(){allLayer.clearLayers();
+  terrains.forEach((t,i)=>{if(!t.outer||t.outer.length<3)return;const st=stateOf(t),col=tColor(i),off=st.k==='pause';
+    if(t.id!==cur.id){[t.outer,...(t.extra||[])].filter(r=>r&&r.length>2).forEach((r,k)=>{
+      L.polygon(k===0?[r,...(t.holes||[])]:r,{color:col,weight:2.5,fillColor:col,fillOpacity:off?.1:.3,dashArray:off?'6 6':null}).on('click',()=>openKeep(t)).addTo(allLayer)})}
+    const m=L.marker(tCenter(t),{icon:L.divIcon({className:'ngpin-wrap',html:pinHTML(t,i,st),iconSize:[0,0]}),zIndexOffset:800,keyboard:false});
+    m.on('click',e=>{const tg=e.originalEvent&&e.originalEvent.target,b=tg&&tg.closest&&tg.closest('[data-tog]');if(b){if(!b.disabled)toggle(i,b.dataset.tog)}else openKeep(t)});
+    m.addTo(allLayer)})}
+function fitAll(){const rs=[];terrains.forEach(t=>{[t.outer,...(t.extra||[])].forEach(r=>{if(r&&r.length>2)rs.push(r)})});if(rs.length)map.fitBounds(L.featureGroup(rs.map(r=>L.polygon(r))).getBounds(),{padding:[50,50],maxZoom:19})}
+const FitCtl=L.Control.extend({options:{position:'topright'},onAdd(){const b=L.DomUtil.create('button','ngfit');b.type='button';b.textContent='Voir toutes mes parcelles';L.DomEvent.disableClickPropagation(b);b.onclick=fitAll;return b}});
+map.addControl(new FitCtl());
+// couleur de la parcelle ouverte = couleur de sa carte ; pointillés si en pause
+restyleZones=function(){const i=terrains.findIndex(x=>x.id===cur.id),col=tColor(i),poff=i>=0&&!isOn(terrains[i]);
+  [outerLayer,...extraLayers].forEach((l,k)=>{if(l){const off=poff||(zopts[k]&&zopts[k].on===false);l.setStyle({color:col,weight:3,fill:true,fillColor:col,fillOpacity:off?.1:.32,dashArray:off?'6 6':null})}})};
+let toastT=0;function toast(t){const el=$('cToast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,4500)}
+function toggle(i,want){const t=terrains[i];if(!t||admin)return;const o=opt(t),on=want==='play';if(isOn(t)===on)return;
+  o.on=on;(o.log=o.log||[]).push({a:want,ts:Date.now()});persist();renderAll();
+  if(C.sent)notify(t,on);else toast(on?'« '+t.name+' » est activée : elle compte dans votre devis.':'« '+t.name+' » est en pause : elle ne compte plus dans votre devis.')}
+async function notify(t,on){const o=opt(t),now=new Date(),when=now.toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'});
+  const body={_subject:(on?'▶ Reprise':'⏸ Mise en pause')+' — '+C.commune+' : '+t.name,_replyto:C.mail,_template:'table',_captcha:'false',
+    Commune:C.commune,Interlocuteur:C.nom+(C.fonction?' — '+C.fonction:''),Email:C.mail,Telephone:C.tel||'—',Espace_vert:t.name,
+    Action:on?'Reprise des tontes (▶)':'Mise en pause des tontes (⏸)',Date:when,Pack:packOf(o.pack).name+', '+freqTxt(o.freq),
+    Statut_devis:C.confirmed?'confirmé le '+C.confirmed:'en attente de validation',Reference:C.sent?C.sent.ref:''};
+  try{const r=await fetch('https://formsubmit.co/ajax/'+DEST,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false||j.success==='false')throw 0;
+    toast((on?'« '+t.name+' » reprend.':'« '+t.name+' » est en pause.')+' Novogarden a été prévenu par mail.')}
+  catch(e){toast('« '+t.name+' » est '+(on?'réactivée':'en pause')+', mais le mail à Novogarden n’est pas parti. Prévenez-nous au 06 35 58 47 00.')}}
+$('newBtn').addEventListener('click',()=>setTimeout(renderAll,0));
 function renderDevis(){const q=quote();
   $('devisTbl').innerHTML=q.lines.length?'<table class="dtable"><tr><th>Espace vert</th><th>Pack · fréquence</th><th class="n">Tontes</th><th class="n">Prix</th></tr>'+
-    q.lines.map(l=>'<tr><td>'+esc(l.name)+'<br><small>'+fmt(l.area)+' m²</small></td><td>'+l.p.name+'<br><small>'+freqTxt(l.freq)+'</small></td><td class="n">'+l.n+'</td><td class="n">'+eur(l.total)+'</td></tr>').join('')+
+    q.lines.map(l=>'<tr><td>'+esc(l.name)+(opt(l.t).on===false?' <small class="pz">⏸ en pause</small>':'')+'<br><small>'+fmt(l.area)+' m²</small></td><td>'+l.p.name+'<br><small>'+freqTxt(l.freq)+'</small></td><td class="n">'+l.n+'</td><td class="n">'+eur(l.total)+'</td></tr>').join('')+
     '<tr><td><b>Total</b><br><small>'+fmt(q.area)+' m²</small></td><td></td><td class="n"><b>'+q.tontes+'</b></td><td class="n"><b>'+eur(q.total)+'</b></td></tr></table>'
     :'<p class="hint">Enregistrez au moins un espace vert pour voir votre prix.</p>';
   $('devisTot').textContent=eur(q.total);
-  $('devisNote').textContent='Saison de mi-mars à mi-novembre. Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface et le pack choisi.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
+  $('devisNote').textContent='Saison de mi-mars à mi-novembre. Seuls les espaces verts activés (▶) sont comptés. Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface et le pack choisi.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
   const ok=q.lines.length&&(C.commune||'').trim()&&(C.nom||'').trim()&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((C.mail||'').trim());
   $('sendBtn').hidden=admin||!!C.sent;$('sendBtn').disabled=!ok;
   if(!C.sent&&!admin)$('sendMsg').textContent=ok?'':'Pour valider : au moins un espace vert enregistré, la commune, votre nom et votre e-mail.';
@@ -1008,20 +1073,20 @@ function renderCStatus(){const el=$('cStatus');
   if(C.confirmed){$('cStatusSec').hidden=false;el.className='cstatus ok';el.innerHTML='<b>Devis confirmé par Novogarden</b><span>Le '+esc(C.confirmed)+' · réf. '+esc(C.sent?C.sent.ref:'')+'</span><span>Nous vous recontactons pour planifier le premier passage.</span>'}
   else if(C.sent){$('cStatusSec').hidden=false;el.className='cstatus wait';el.innerHTML='<b>Demande envoyée, en attente de confirmation</b><span>Le '+esc(C.sent.date)+' · réf. '+esc(C.sent.ref)+'</span><span>Novogarden vérifie vos espaces verts et vous confirme le devis par e-mail.</span>'+(admin?'':'<button class="btn ghost small" type="button" id="newReq">Modifier et refaire une demande</button>')}
   else $('cStatusSec').hidden=true;
-  const nr=$('newReq');if(nr)nr.onclick=()=>{C.sent=null;C.confirmed=null;saveC();renderAll()}}
-function renderAll(){renderCards();renderDevis()}
+  const nr=$('newReq');if(nr)nr.onclick=()=>{C.sent=null;C.confirmed=null;C.confirmedTs=null;terrains.forEach(t=>delete opt(t).inQuote);persist();saveC();renderAll()}}
+function renderAll(){renderCards();renderDevis();try{restyleZones()}catch(e){}drawAll()}
 const _rl=renderList;renderList=function(){_rl();renderAll()};
 const today=()=>new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
 const r6=ll=>(ll||[]).map(p=>[+(+p[0]).toFixed(6),+(+p[1]).toFixed(6)]);
 const b64e=o=>{const u=new TextEncoder().encode(JSON.stringify(o));let b='';u.forEach(c=>b+=String.fromCharCode(c));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const b64d=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t);return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))};
 function payload(){return {c:C.commune,n:C.nom,f:C.fonction,m:C.mail,t:C.tel,r:C.sent&&C.sent.ref,d:C.sent&&C.sent.date,
-  g:terrains.map(t=>({n:t.name,a:t.address||'',o:r6(t.outer),x:(t.extra||[]).map(r6),h:(t.holes||[]).map(r6),z:((t.settings&&t.settings.zopts)||[]).map(z=>z.on===false?0:1),p:opt(t).pack,q:opt(t).freq}))}}
-function fromPayload(o){C={commune:o.c||'',nom:o.n||'',fonction:o.f||'',mail:o.m||'',tel:o.t||'',sent:o.r?{ref:o.r,date:o.d}:null,confirmed:o.k||null};
-  return (o.g||[]).map((t,i)=>({id:'c'+i,name:t.n,client:o.c||'',address:t.a,outer:t.o,extra:t.x||[],holes:t.h||[],routes:[],base:null,settings:{zopts:(t.z||[]).map(z=>({on:!!z,passes:1}))},cm:{pack:t.p||'ser',freq:t.q||2},area:0}))}
+  g:terrains.map(t=>({n:t.name,a:t.address||'',o:r6(t.outer),x:(t.extra||[]).map(r6),h:(t.holes||[]).map(r6),z:((t.settings&&t.settings.zopts)||[]).map(z=>z.on===false?0:1),p:opt(t).pack,q:opt(t).freq,u:opt(t).on===false?0:1}))}}
+function fromPayload(o){C={commune:o.c||'',nom:o.n||'',fonction:o.f||'',mail:o.m||'',tel:o.t||'',sent:o.r?{ref:o.r,date:o.d}:null,confirmed:o.k||null,confirmedTs:o.kt||null};
+  return (o.g||[]).map((t,i)=>({id:'c'+i,name:t.n,client:o.c||'',address:t.a,outer:t.o,extra:t.x||[],holes:t.h||[],routes:[],base:null,settings:{zopts:(t.z||[]).map(z=>({on:!!z,passes:1}))},cm:{pack:t.p||'ser',freq:t.q||2,on:t.u!==0,inQuote:t.u!==0},area:0}))}
 $('sendBtn').onclick=async()=>{const q=quote();if(!q.lines.length)return;
   const ref='NG-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
-  C.sent={ref,date:today()};const adminUrl=PAGE_URL+'#admin='+b64e(payload());
+  terrains.forEach(t=>{opt(t).inQuote=opt(t).on!==false});persist();C.sent={ref,date:today()};const adminUrl=PAGE_URL+'#admin='+b64e(payload());
   const body={_subject:'Demande de devis commune — '+C.commune+' ('+ref+')',_replyto:C.mail,_template:'box',_captcha:'false',
     Commune:C.commune,Interlocuteur:C.nom+(C.fonction?' — '+C.fonction:''),Email:C.mail,Telephone:C.tel||'—',
     Espaces_verts:q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m², pack '+l.p.name+', '+freqTxt(l.freq)+' ('+l.n+' tontes), '+eur(l.per)+' / tonte, '+eur(l.total)).join('\n'),
@@ -1032,7 +1097,7 @@ $('sendBtn').onclick=async()=>{const q=quote();if(!q.lines.length)return;
     saveC();$('sendMsg').textContent='Demande envoyée. Vous recevrez la confirmation par e-mail.';renderAll()}
   catch(e){C.sent=null;$('sendMsg').textContent='L’envoi n’a pas abouti. Réessayez, ou appelez-nous au 06 35 58 47 00.';$('sendBtn').disabled=false}};
 let confUrl='';
-$('confirmBtn').onclick=()=>{const o=payload();o.k=today();confUrl=PAGE_URL+'#devis='+b64e(o);C.confirmed=o.k;$('confLink').textContent=confUrl;$('confirmOut').hidden=false;renderDevis()};
+$('confirmBtn').onclick=()=>{const o=payload();o.k=today();o.kt=Date.now();C.confirmedTs=o.kt;confUrl=PAGE_URL+'#devis='+b64e(o);C.confirmed=o.k;$('confLink').textContent=confUrl;$('confirmOut').hidden=false;renderDevis()};
 $('confCopy').onclick=async()=>{try{await navigator.clipboard.writeText(confUrl);$('confCopy').textContent='Lien copié'}catch(e){$('confCopy').textContent='Copie impossible'}};
 $('confMail').onclick=()=>{const q=quote();
   const body='Bonjour '+C.nom+',\n\nJe vous confirme votre devis Novogarden pour la commune de '+C.commune+' (réf. '+(C.sent?C.sent.ref:'')+') :\n'+
@@ -1046,10 +1111,11 @@ function boot(){const h=location.hash;
   terrains.forEach(t=>{opt(t);if(!t.area)t.area=zonesOf(t).reduce((a,z)=>a+z.area,0)});
   Object.entries(F).forEach(([id,k])=>$(id).value=C[k]||'');$('tClient').value=C.commune;
   renderList();
-  if((h.startsWith('#admin=')||h.startsWith('#devis='))&&terrains.length){openTerrain(terrains[0]);const all=L.featureGroup(terrains.map(t=>L.polygon([t.outer,...(t.extra||[])])));map.fitBounds(all.getBounds(),{padding:[30,30],maxZoom:19})}}
+  if((h.startsWith('#admin=')||h.startsWith('#devis='))&&terrains.length){openTerrain(terrains[0]);const all=L.featureGroup(terrains.map(t=>L.polygon([t.outer,...(t.extra||[])])));map.fitBounds(all.getBounds(),{padding:[30,30],maxZoom:19})}else if(terrains.length)setTimeout(fitAll,400)}
 boot();
 })();
 })();
 </script>
+<div id="cToast" hidden></div>
 </body>
 </html>
