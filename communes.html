@@ -220,6 +220,19 @@ input[type=password]{width:100%;font:inherit;font-size:14px;padding:8px 10px;bor
 .live{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
 .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);animation:ngblink 1.4s ease-in-out infinite}
 @keyframes ngblink{50%{opacity:.25}}
+.pc .cost{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start}
+.pc .cost label{display:inline!important;margin:0!important;font-size:13px;white-space:nowrap}
+.pc .cost input{width:96px!important;flex:none}
+.pc .cost select{width:auto!important;flex:none;margin:0}
+.cost{display:flex;align-items:center;gap:6px;font-size:13px;flex-wrap:wrap}
+.cost label{color:var(--muted)}
+.cost input{width:92px;font:inherit;font-size:13.5px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);text-align:right}
+.cost select{font:inherit;font-size:13px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.sav{font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.sav.up{color:#2f7d32}.sav.down{color:#b45309}
+.eco{border-radius:8px;padding:10px 14px;background:color-mix(in srgb,#2f7d32 12%,var(--surface));border:1px solid #2f7d32;display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+.eco b{font-family:var(--f-display);font-size:18px;color:#2f7d32}
+.eco.down{background:color-mix(in srgb,#b45309 10%,var(--surface));border-color:#b45309}.eco.down b{color:#b45309}
 .ngfit{background:#fff;color:#14281b;border:0;border-radius:6px;padding:7px 11px;font:600 12.5px var(--f-body);box-shadow:0 1px 6px rgba(0,0,0,.3);cursor:pointer}
 #cToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#14281b;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.35);z-index:2000;max-width:min(92vw,520px);text-align:center}
 input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
@@ -297,6 +310,7 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
       <h2><span><span class="cmn-step">3</span>Votre prix</span></h2>
       <div id="devisTbl"></div>
       <div class="dtotal"><span id="devisLbl">Total de la saison</span><b id="devisTot">0 €</b></div>
+      <div class="eco" id="ecoBox" hidden></div>
       <p class="hint" id="devisNote"></p>
     </div>
 
@@ -339,6 +353,7 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
         <button class="btn" type="button" id="admBtn">Se connecter</button>
       </div>
       <p class="hint" id="admState"></p>
+      <button class="btn ghost" type="button" id="csvBtn">Télécharger les données (CSV)</button>
       <div id="confirmOut" hidden>
         <p class="hint">Lien de confirmation à envoyer à la commune :</p>
         <div class="linkbox" id="confLink"></div>
@@ -1045,7 +1060,7 @@ function renderCards(){const el=$('plist');$('count').textContent=terrains.lengt
       '<div class="pk3">'+PACKS.map(p=>{const sv=p.k==='solo'?0:Math.round((1-p.per[0]/GRID.solo[0])*100);return '<button type="button" class="pk" data-pk="'+p.k+'" aria-pressed="'+(o.pack===p.k)+'"'+(lock?' disabled':'')+'><b>'+p.name+'</b><span>'+(p.n>1?'pack de '+p.n+' tontes':'à l’unité')+'</span>'+(sv?'<span class="save">−'+sv+' % / tonte</span>':'<span>prix plein</span>')+'</button>'}).join('')+'</div>'+
       '<div class="fq"><span>Fréquence</span><input type="range" min="1" max="7" step="1" value="'+o.freq+'" data-fq'+(lock?' disabled':'')+' aria-label="Fréquence de tonte en semaines"><output>'+freqTxt(o.freq)+'</output></div>'+
       seasonHTML(t)+
-      '<div class="pr"><span>'+eur(l.per)+' / tonte · '+l.p.name+'</span><b>'+eur(l.total)+'</b></div></div>'}).join('')}
+      '<div class="pr"><span>'+eur(l.per)+' / tonte · '+l.p.name+'</span><b>'+eur(l.total)+'</b></div>'+costHTML(t,l,lock)+'</div>'}).join('')}
 $('plist').addEventListener('click',e=>{const c=e.target.closest('.pc');if(!c)return;const i=+c.dataset.i,t=terrains[i];if(!t)return;
   const pk=e.target.closest('[data-pk]'),op=e.target.closest('[data-open]'),dl=e.target.closest('[data-del]');
   if(pk&&!C.sent){opt(t).pack=pk.dataset.pk;persist();renderAll()}
@@ -1093,7 +1108,7 @@ function renderDevis(){const q=quote();
     '<tr><td><b>Total</b><br><small>'+fmt(q.area)+' m²</small></td><td></td><td class="n"><b>'+q.tontes+'</b></td><td class="n"><b>'+eur(q.total)+'</b></td></tr></table>'
     :'<p class="hint">Enregistrez au moins un espace vert pour voir votre prix.</p>';
   $('devisTot').textContent=eur(q.total);
-  $('devisNote').textContent='Saison de mi-mars à mi-novembre. Seuls les espaces verts activés (▶) sont comptés. Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface et le pack choisi.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
+  $('devisNote').textContent='Saison de mi-mars à mi-novembre. Seuls les espaces verts activés (▶) sont comptés. Indiquez votre coût actuel sur chaque parcelle pour voir votre économie. Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface et le pack choisi.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
   const ok=q.lines.length&&(C.commune||'').trim()&&(C.nom||'').trim()&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((C.mail||'').trim());
   $('sendBtn').hidden=admin||!!C.sent;$('sendBtn').disabled=!ok;
   if(!C.sent&&!admin)$('sendMsg').textContent=ok?'':'Pour valider : au moins un espace vert enregistré, la commune, votre nom et votre e-mail.';
@@ -1111,16 +1126,16 @@ const r6=ll=>(ll||[]).map(p=>[+(+p[0]).toFixed(6),+(+p[1]).toFixed(6)]);
 const b64e=o=>{const u=new TextEncoder().encode(JSON.stringify(o));let b='';u.forEach(c=>b+=String.fromCharCode(c));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const b64d=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t);return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))};
 function payload(){return {cid:C.cid||null,c:C.commune,n:C.nom,f:C.fonction,m:C.mail,t:C.tel,r:C.sent&&C.sent.ref,d:C.sent&&C.sent.date,
-  g:terrains.map(t=>({n:t.name,a:t.address||'',o:r6(t.outer),x:(t.extra||[]).map(r6),h:(t.holes||[]).map(r6),z:((t.settings&&t.settings.zopts)||[]).map(z=>z.on===false?0:1),p:opt(t).pack,q:opt(t).freq,u:opt(t).on===false?0:1}))}}
+  g:terrains.map(t=>({n:t.name,a:t.address||'',o:r6(t.outer),x:(t.extra||[]).map(r6),h:(t.holes||[]).map(r6),z:((t.settings&&t.settings.zopts)||[]).map(z=>z.on===false?0:1),p:opt(t).pack,q:opt(t).freq,u:opt(t).on===false?0:1,k:opt(t).cost||0,ku:opt(t).cu||'saison'}))}}
 function fromPayload(o){C={commune:o.c||'',nom:o.n||'',fonction:o.f||'',mail:o.m||'',tel:o.t||'',sent:o.r?{ref:o.r,date:o.d}:null,confirmed:o.k||null,confirmedTs:o.kt||null,cid:o.cid||null};
-  return (o.g||[]).map((t,i)=>({id:'c'+i,name:t.n,client:o.c||'',address:t.a,outer:t.o,extra:t.x||[],holes:t.h||[],routes:[],base:null,settings:{zopts:(t.z||[]).map(z=>({on:!!z,passes:1}))},cm:{pack:t.p||'ser',freq:t.q||2,on:t.u!==0,inQuote:t.u!==0},area:0}))}
+  return (o.g||[]).map((t,i)=>({id:'c'+i,name:t.n,client:o.c||'',address:t.a,outer:t.o,extra:t.x||[],holes:t.h||[],routes:[],base:null,settings:{zopts:(t.z||[]).map(z=>({on:!!z,passes:1}))},cm:{pack:t.p||'ser',freq:t.q||2,on:t.u!==0,inQuote:t.u!==0,cost:+t.k||0,cu:t.ku||'saison'},area:0}))}
 $('sendBtn').onclick=async()=>{const q=quote();if(!q.lines.length)return;
   const ref='NG-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
   terrains.forEach(t=>{opt(t).inQuote=opt(t).on!==false});persist();C.sent={ref,date:today()};const adminUrl=PAGE_URL+'#admin='+b64e(payload());
   const body={_subject:'Demande de devis commune — '+C.commune+' ('+ref+')',_replyto:C.mail,_template:'box',_captcha:'false',
     Commune:C.commune,Interlocuteur:C.nom+(C.fonction?' — '+C.fonction:''),Email:C.mail,Telephone:C.tel||'—',
     Espaces_verts:q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m², pack '+l.p.name+', '+freqTxt(l.freq)+' ('+l.n+' tontes), '+eur(l.per)+' / tonte, '+eur(l.total)).join('\n'),
-    Surface_totale:fmt(q.area)+' m²',Tontes_saison:String(q.tontes),Total_TTC:eur(q.total),Reference:ref,Valider_le_devis:adminUrl};
+    Surface_totale:fmt(q.area)+' m²',Tontes_saison:String(q.tontes),Total_TTC:eur(q.total),Cout_actuel_declare:ecoTxt(q),Reference:ref,Valider_le_devis:adminUrl,Donnees_CSV:csvOf(ref)};
   $('sendBtn').disabled=true;$('sendMsg').textContent='Envoi en cours…';
   try{const r=await fetch('https://formsubmit.co/ajax/'+DEST,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false||j.success==='false')throw new Error(j.message||'refus');
@@ -1142,6 +1157,30 @@ function boot(){const h=location.hash;
   Object.entries(F).forEach(([id,k])=>$(id).value=C[k]||'');$('tClient').value=C.commune;
   renderList();
   if((h.startsWith('#admin=')||h.startsWith('#devis='))&&terrains.length){openTerrain(terrains[0]);const all=L.featureGroup(terrains.map(t=>L.polygon([t.outer,...(t.extra||[])])));map.fitBounds(all.getBounds(),{padding:[30,30],maxZoom:19})}else if(terrains.length)setTimeout(fitAll,400)}
+
+
+// ================= COÛT ACTUEL ET STATISTIQUES =================
+const curSeason=(t,l)=>{const o=opt(t),c=+o.cost||0;return c>0?(o.cu==='tonte'?c*l.n:c):null};
+function costHTML(t,l,lock){const o=opt(t),cs=curSeason(t,l);let sv='';
+  if(cs!=null){const d=cs-l.total,pc=Math.round(Math.abs(d)/cs*100);sv='<div class="sav '+(d>=0?'up':'down')+'"><span>'+(d>=0?'Économie sur la saison':'Surcoût sur la saison')+'</span><span>'+(d>=0?'−':'+')+eur(Math.abs(d))+' ('+(d>=0?'−':'+')+pc+' %)</span></div>'}
+  return '<div class="cost"><label>Coût actuel</label><input type="number" min="0" step="1" inputmode="decimal" data-cost value="'+(o.cost?o.cost:'')+'" placeholder="0"'+(lock?' disabled':'')+' aria-label="Coût actuel de l’entretien de cette parcelle, en euros"> €<select data-cu'+(lock?' disabled':'')+' aria-label="Unité du coût actuel"><option value="saison"'+(o.cu!=='tonte'?' selected':'')+'>par saison</option><option value="tonte"'+(o.cu==='tonte'?' selected':'')+'>par tonte</option></select></div><div data-sav>'+sv+'</div>'}
+function ecoOf(q){let cur=0,ng=0,n=0;q.lines.forEach(l=>{const c=curSeason(l.t,l);if(c!=null){cur+=c;ng+=l.total;n++}});return {cur,ng,n,diff:cur-ng}}
+function ecoTxt(q){const e=ecoOf(q);if(!e.n)return 'non renseigné';return eur(e.cur)+' (sur '+e.n+' parcelle(s)) contre '+eur(e.ng)+' avec Novogarden : '+(e.diff>=0?'économie de '+eur(e.diff):'surcoût de '+eur(-e.diff))}
+function renderEco(){const q=quote(),e=ecoOf(q),b=$('ecoBox');if(!e.n){b.hidden=true;return}b.hidden=false;b.className='eco'+(e.diff<0?' down':'');
+  const pc=e.cur>0?Math.round(Math.abs(e.diff)/e.cur*100):0;
+  b.innerHTML='<span>Coût actuel déclaré : '+eur(e.cur)+(e.n<q.lines.length?' ('+e.n+' parcelle'+(e.n>1?'s':'')+' sur '+q.lines.length+')':'')+'</span><b>'+(e.diff>=0?'Économie : −'+eur(e.diff)+' (−'+pc+' %)':'Surcoût : +'+eur(-e.diff)+' (+'+pc+' %)')+'</b>'}
+const _rd=renderDevis;renderDevis=function(){const r=_rd();try{renderEco()}catch(e){}return r};
+$('plist').addEventListener('input',e=>{const c=e.target.closest('[data-cost]');if(!c||C.sent)return;const card=c.closest('.pc'),t=terrains[+card.dataset.i];
+  opt(t).cost=Math.max(0,parseFloat(String(c.value).replace(',','.'))||0);persist();const l=lineOf(t);
+  const tmp=document.createElement('div');tmp.innerHTML=costHTML(t,l,false);card.querySelector('[data-sav]').innerHTML=tmp.querySelector('[data-sav]').innerHTML;renderDevis()});
+$('plist').addEventListener('change',e=>{const u=e.target.closest('[data-cu]');if(!u||C.sent)return;const t=terrains[+u.closest('.pc').dataset.i];opt(t).cu=u.value;persist();renderAll()});
+// données pour les statistiques (une ligne par parcelle)
+function csvOf(ref){const q=quote(),sep=';',f=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},num=v=>v==null?'':String(Math.round(v*100)/100).replace('.',',');
+  const head=['date','reference','commune','interlocuteur','fonction','email','parcelle','surface_m2','pack','frequence_semaines','tontes_saison','prix_tonte_eur','prix_saison_eur','cout_actuel_saisi_eur','cout_actuel_unite','cout_actuel_saison_eur','economie_saison_eur','statut','latitude','longitude'];
+  const rows=terrains.filter(t=>t.outer&&t.outer.length>2).map(t=>{const l=lineOf(t),o=opt(t),cs=curSeason(t,l),c=tCenter(t),ll=Array.isArray(c)?c:[c.lat,c.lng];
+    return [new Date().toISOString().slice(0,10),ref||(C.sent&&C.sent.ref)||'',C.commune,C.nom,C.fonction,C.mail,t.name,Math.round(l.area),l.p.name,o.freq,l.n,num(l.per),num(l.total),o.cost?num(o.cost):'',o.cost?o.cu||'saison':'',num(cs),cs!=null?num(cs-l.total):'',isOn(t)?'active':'pause',(+ll[0]).toFixed(6),(+ll[1]).toFixed(6)].map(f).join(sep)});
+  return [head.join(sep)].concat(rows).join('\n')}
+$('csvBtn').onclick=()=>{const blob=new Blob(['﻿'+csvOf()],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='novogarden-commune-'+String(C.commune||'commune').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+(C.sent&&C.sent.ref||'devis')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
 
 // ================= LIEN AVEC L'APPLICATION NOVOGARDEN =================
 const NGURL='https://svbzwhdenlbhtacbqbdz.supabase.co',NGKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2Ynp3aGRlbmxiaHRhY2JxYmR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjk5MDcsImV4cCI6MjEwMzk0NTkwN30.MiwRK1UrpPwBxrWAejT4TT202yWSiweLm3H6U2dH26w';
@@ -1200,7 +1239,7 @@ const _send=$('sendBtn').onclick;
 $('sendBtn').onclick=async()=>{let acc=null;
   if(SB&&!admin){try{$('sendMsg').textContent='Création de votre espace…';acc=await ensureAccount();if(acc&&acc.uid)C.cid=acc.uid;saveC()}catch(e){$('sendMsg').textContent=e.message;return}}
   await _send();
-  if(C.sent&&SB&&sessOk()){const q=quote();SB.from('client_messages').insert({client_id:SESS.user.id,de_admin:false,lu:false,titre:'Demande de devis commune — '+C.commune,corps:'Réf. '+C.sent.ref+' · '+q.lines.length+' espace(s) vert(s) · '+eur(q.total)+' TTC la saison. Détail envoyé par e-mail.'}).then(()=>{},()=>{})}
+  if(C.sent&&SB&&sessOk()){const q=quote();SB.from('client_messages').insert({client_id:SESS.user.id,de_admin:false,lu:false,titre:'Demande de devis commune — '+C.commune,corps:'Réf. '+C.sent.ref+' · '+q.lines.length+' espace(s) vert(s) · '+eur(q.total)+' TTC la saison. Coût actuel déclaré : '+ecoTxt(q)+'. Détail et données CSV envoyés par e-mail.'}).then(()=>{},()=>{})}
   if(acc&&!acc.ok)$('sendMsg').textContent='Demande envoyée. Confirmez votre adresse e-mail (lien reçu par mail) pour activer le suivi en direct, puis connectez-vous ici.';
   renderAcct();listenLive();loadLive()};
 // pause / reprise : un message arrive aussi dans l'application de Novogarden
