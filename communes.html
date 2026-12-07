@@ -233,6 +233,10 @@ input[type=password]{width:100%;font:inherit;font-size:14px;padding:8px 10px;bor
 .eco{border-radius:8px;padding:10px 14px;background:color-mix(in srgb,#2f7d32 12%,var(--surface));border:1px solid #2f7d32;display:flex;flex-direction:column;gap:3px;font-size:13.5px}
 .eco b{font-family:var(--f-display);font-size:18px;color:#2f7d32}
 .eco.down{background:color-mix(in srgb,#b45309 10%,var(--surface));border-color:#b45309}.eco.down b{color:#b45309}
+.station{border-radius:10px;padding:12px 14px;background:color-mix(in srgb,var(--brand) 9%,var(--surface));border:1px solid var(--brand);display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.45}
+.station svg{flex:none;width:34px;height:34px;color:var(--brand)}
+.station b{font-family:var(--f-display);font-size:15px;display:block;margin-bottom:2px}
+.station ul{margin:4px 0 0;padding-left:18px}
 .ngfit{background:#fff;color:#14281b;border:0;border-radius:6px;padding:7px 11px;font:600 12.5px var(--f-body);box-shadow:0 1px 6px rgba(0,0,0,.3);cursor:pointer}
 #cToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#14281b;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.35);z-index:2000;max-width:min(92vw,520px);text-align:center}
 input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
@@ -311,6 +315,7 @@ input[type=email],input[type=tel]{width:100%;font:inherit;font-size:14px;padding
       <div id="devisTbl"></div>
       <div class="dtotal"><span id="devisLbl">Total de la saison</span><b id="devisTot">0 €</b></div>
       <div class="eco" id="ecoBox" hidden></div>
+      <div class="station" id="stationBox" hidden></div>
       <p class="hint" id="devisNote"></p>
     </div>
 
@@ -1135,7 +1140,7 @@ $('sendBtn').onclick=async()=>{const q=quote();if(!q.lines.length)return;
   const body={_subject:'Demande de devis commune — '+C.commune+' ('+ref+')',_replyto:C.mail,_template:'box',_captcha:'false',
     Commune:C.commune,Interlocuteur:C.nom+(C.fonction?' — '+C.fonction:''),Email:C.mail,Telephone:C.tel||'—',
     Espaces_verts:q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m², pack '+l.p.name+', '+freqTxt(l.freq)+' ('+l.n+' tontes), '+eur(l.per)+' / tonte, '+eur(l.total)).join('\n'),
-    Surface_totale:fmt(q.area)+' m²',Tontes_saison:String(q.tontes),Total_TTC:eur(q.total),Cout_actuel_declare:ecoTxt(q),Reference:ref,Valider_le_devis:adminUrl,Donnees_CSV:csvOf(ref)};
+    Surface_totale:fmt(q.area)+' m²',Tontes_saison:String(q.tontes),Total_TTC:eur(q.total),Station:stationOf(q)?STATION_TXT:'non (moins de 2 espaces verts ou 5 000 m²)',Cout_actuel_declare:ecoTxt(q),Reference:ref,Valider_le_devis:adminUrl,Donnees_CSV:csvOf(ref)};
   $('sendBtn').disabled=true;$('sendMsg').textContent='Envoi en cours…';
   try{const r=await fetch('https://formsubmit.co/ajax/'+DEST,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false||j.success==='false')throw new Error(j.message||'refus');
@@ -1146,7 +1151,7 @@ $('confirmBtn').onclick=()=>{const o=payload();o.k=today();o.kt=Date.now();C.con
 $('confCopy').onclick=async()=>{try{await navigator.clipboard.writeText(confUrl);$('confCopy').textContent='Lien copié'}catch(e){$('confCopy').textContent='Copie impossible'}};
 $('confMail').onclick=()=>{const q=quote();
   const body='Bonjour '+C.nom+',\n\nJe vous confirme votre devis Novogarden pour la commune de '+C.commune+' (réf. '+(C.sent?C.sent.ref:'')+') :\n'+
-    q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m², pack '+l.p.name+', '+freqTxt(l.freq)+' ('+l.n+' tontes) : '+eur(l.total)).join('\n')+'\nTotal de la saison : '+eur(q.total)+' TTC.\n\nVotre espace commune affiche désormais la confirmation :\n'+confUrl+
+    q.lines.map(l=>'- '+l.name+' : '+fmt(l.area)+' m², pack '+l.p.name+', '+freqTxt(l.freq)+' ('+l.n+' tontes) : '+eur(l.total)).join('\n')+'\nTotal de la saison : '+eur(q.total)+' TTC.'+(stationOf(q)?'\n'+STATION_TXT+'.':'')+'\n\nVotre espace commune affiche désormais la confirmation :\n'+confUrl+
     '\n\nJe reviens vers vous pour planifier le premier passage.\n\nBien cordialement,\nRomain Marlier\nNovogarden\n06 35 58 47 00';
   location.href='mailto:'+encodeURIComponent(C.mail)+'?subject='+encodeURIComponent('Confirmation de votre devis Novogarden — '+C.commune)+'&body='+encodeURIComponent(body)};
 function boot(){const h=location.hash;
@@ -1176,11 +1181,20 @@ $('plist').addEventListener('input',e=>{const c=e.target.closest('[data-cost]');
 $('plist').addEventListener('change',e=>{const u=e.target.closest('[data-cu]');if(!u||C.sent)return;const t=terrains[+u.closest('.pc').dataset.i];opt(t).cu=u.value;persist();renderAll()});
 // données pour les statistiques (une ligne par parcelle)
 function csvOf(ref){const q=quote(),sep=';',f=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},num=v=>v==null?'':String(Math.round(v*100)/100).replace('.',',');
-  const head=['date','reference','commune','interlocuteur','fonction','email','parcelle','surface_m2','pack','frequence_semaines','tontes_saison','prix_tonte_eur','prix_saison_eur','cout_actuel_saisi_eur','cout_actuel_unite','cout_actuel_saison_eur','economie_saison_eur','statut','latitude','longitude'];
+  const head=['date','reference','commune','interlocuteur','fonction','email','parcelle','surface_m2','pack','frequence_semaines','tontes_saison','prix_tonte_eur','prix_saison_eur','cout_actuel_saisi_eur','cout_actuel_unite','cout_actuel_saison_eur','economie_saison_eur','statut','station','latitude','longitude'];
   const rows=terrains.filter(t=>t.outer&&t.outer.length>2).map(t=>{const l=lineOf(t),o=opt(t),cs=curSeason(t,l),c=tCenter(t),ll=Array.isArray(c)?c:[c.lat,c.lng];
-    return [new Date().toISOString().slice(0,10),ref||(C.sent&&C.sent.ref)||'',C.commune,C.nom,C.fonction,C.mail,t.name,Math.round(l.area),l.p.name,o.freq,l.n,num(l.per),num(l.total),o.cost?num(o.cost):'',o.cost?o.cu||'saison':'',num(cs),cs!=null?num(cs-l.total):'',isOn(t)?'active':'pause',(+ll[0]).toFixed(6),(+ll[1]).toFixed(6)].map(f).join(sep)});
+    return [new Date().toISOString().slice(0,10),ref||(C.sent&&C.sent.ref)||'',C.commune,C.nom,C.fonction,C.mail,t.name,Math.round(l.area),l.p.name,o.freq,l.n,num(l.per),num(l.total),o.cost?num(o.cost):'',o.cost?o.cu||'saison':'',num(cs),cs!=null?num(cs-l.total):'',isOn(t)?'active':'pause',stationOf(q)?'oui':'non',(+ll[0]).toFixed(6),(+ll[1]).toFixed(6)].map(f).join(sep)});
   return [head.join(sep)].concat(rows).join('\n')}
 $('csvBtn').onclick=()=>{const blob=new Blob(['﻿'+csvOf()],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='novogarden-commune-'+String(C.commune||'commune').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+(C.sent&&C.sent.ref||'devis')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+
+
+// ================= STATION NOVOGARDEN (automatique) =================
+const STATION_MIN_PARCELLES=2,STATION_MIN_M2=5000;
+const stationOf=q=>q.lines.length>=STATION_MIN_PARCELLES&&q.area>STATION_MIN_M2;
+const STATION_TXT='Station Novogarden incluse : borne de recharge et abri installés sur place par Novogarden ; emplacement et électricité (prise 230 V) à la charge de la commune';
+function renderStation(){const q=quote(),b=$('stationBox');if(!stationOf(q)){b.hidden=true;return}b.hidden=false;
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M12.6 10.5 10.5 14h3l-2.1 3.5"/></svg><div><b>Station Novogarden incluse</b>Avec '+q.lines.length+' espaces verts et '+fmt(q.area)+' m², Novogarden installe sur votre commune une station : borne de recharge et abri, pour que les robots restent sur place entre deux tontes.<ul><li>Fournis par Novogarden : la station, son installation et son entretien.</li><li>À la charge de la commune : un emplacement abrité ou au sol stable et l’électricité (prise 230 V).</li></ul></div>'}
+const _rd2=renderDevis;renderDevis=function(){const r=_rd2();try{renderStation()}catch(e){}return r};
 
 // ================= LIEN AVEC L'APPLICATION NOVOGARDEN =================
 const NGURL='https://svbzwhdenlbhtacbqbdz.supabase.co',NGKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2Ynp3aGRlbmxiaHRhY2JxYmR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjk5MDcsImV4cCI6MjEwMzk0NTkwN30.MiwRK1UrpPwBxrWAejT4TT202yWSiweLm3H6U2dH26w';
@@ -1258,7 +1272,7 @@ $('confirmBtn').onclick=async()=>{
     else{C.cid=cid;const ex=await SB.from('client_packs').select('libelle').eq('client_id',cid);const have=new Set((ex.data||[]).map(p=>p.libelle));
       const lines=quote().lines,rows=lines.map(l=>({client_id:cid,libelle:packLabel(l.t),total:l.n})).filter(r=>!have.has(r.libelle));
       if(rows.length){const ins=await SB.from('client_packs').insert(rows);if(ins.error)throw ins.error}
-      const q=quote();await SB.from('client_messages').insert({client_id:cid,de_admin:true,titre:'Votre devis Novogarden est confirmé 🌱',corps:C.commune+' : '+q.lines.length+' espace(s) vert(s), '+q.tontes+' tontes sur la saison ('+eur(q.total)+' TTC). Suivez le décompte de chaque parcelle en direct dans votre espace commune.'});
+      const q=quote();await SB.from('client_messages').insert({client_id:cid,de_admin:true,titre:'Votre devis Novogarden est confirmé 🌱',corps:C.commune+' : '+q.lines.length+' espace(s) vert(s), '+q.tontes+' tontes sur la saison ('+eur(q.total)+' TTC). Suivez le décompte de chaque parcelle en direct dans votre espace commune.'+(stationOf(q)?' '+STATION_TXT+'.':'')});
       $('admState').textContent='✅ '+rows.length+' pack(s) créé(s) dans l’application ('+(lines.length-rows.length)+' déjà présent(s)). Décomptez chaque passage avec « +1 tonte » dans Administration › Clients › '+C.commune+'.'}
   }catch(e){$('admState').textContent='Création des packs impossible : '+(e.message||e)}b.disabled=false}
   _conf()};
