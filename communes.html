@@ -1018,8 +1018,8 @@ if(terrains.length)openTerrain(terrains[0]);
 // ================= ESPACE COMMUNES =================
 (function(){
 const DEST='contact@novogardenhub.com', PAGE_URL='https://novogarden.github.io/communes.html', CSTORE='novogarden-communes-v1';
-// saison de tonte : de mi-mars à mi-novembre (34 semaines) ; une tonte toutes les « freq » semaines
-const SEASON_W=34, SEASON_START=new Date(2027,2,15), MONTHS=['mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.'];
+// saison de tonte : toute l'année, de janvier à décembre (52 semaines ; Romain, 07/12) ; une tonte toutes les « freq » semaines
+const SEASON_W=52, SEASON_START=new Date(2027,0,1), MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const PACKS=[{k:'solo',n:1,name:'Solo',per:GRID.solo},{k:'ess',n:5,name:'Essentiel',per:GRID.ess.map(v=>v/5)},{k:'ser',n:10,name:'Sérénité',per:GRID.ser.map(v=>v/10)}];
 const packOf=k=>PACKS.find(p=>p.k===k)||PACKS[2];
 const unit=(area,p)=>{if(area<=0)return 0;const i=GRID.tr.findIndex(t=>area<=t);return i>=0?p.per[i]:p.per[3]*area/7000};
@@ -1043,7 +1043,7 @@ function quote(){const lines=terrains.filter(t=>C.sent?opt(t).inQuote!==false:op
 const freqTxt=f=>f==1?'chaque semaine':'toutes les '+f+' semaines';
 // ---- saison et état de chaque espace vert
 const WK=7*864e5;
-function seasonStart(){const now=new Date();let s=new Date(now.getFullYear(),2,15);if(now.getTime()>s.getTime()+SEASON_W*WK)s=new Date(now.getFullYear()+1,2,15);return s}
+function seasonStart(){return new Date(new Date().getFullYear(),0,1)}
 function planOf(t){const o=opt(t),s=seasonStart().getTime();return Array.from({length:nTontesPack(o)},(_,k)=>s+k*o.freq*WK)}
 function pausedAt(o,ts){let on=true;(o.log||[]).forEach(e=>{if(e.ts<=ts)on=e.a==='play'});return !on}
 function doneOf(t){if(!C.confirmed)return 0;const o=opt(t),now=Date.now(),from=C.confirmedTs||0;return planOf(t).filter(d=>d>=from&&d<=now&&!pausedAt(o,d)).length}
@@ -1116,7 +1116,7 @@ function renderDevis(){const q=quote();
     '<tr><td><b>Total</b><br><small>'+fmt(q.area)+' m²</small></td><td></td><td class="n"><b>'+q.tontes+'</b></td><td class="n"><b>'+eur(q.total)+'</b></td></tr></table>'
     :'<p class="hint">Enregistrez au moins un espace vert pour voir votre prix.</p>';
   $('devisTot').textContent=eur(q.total);
-  $('devisNote').textContent='Saison de mi-mars à mi-novembre. Seuls les espaces verts activés (▶) sont comptés. Chaque espace vert est commandé par pack (10 tontes au plus en Sérénité, 5 en Essentiel) : une fois le pack terminé, il se recommande. Indiquez votre coût actuel sur chaque parcelle pour voir votre économie. Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface et le pack choisi.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
+  $('devisNote').textContent='Saison de janvier à décembre (toute l’année). Seuls les espaces verts activés (▶) sont comptés. Chaque espace vert est commandé par pack (10 tontes au plus en Sérénité, 5 en Essentiel) : une fois le pack terminé, il se recommande. Indiquez votre coût actuel sur chaque parcelle pour voir votre économie. Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface et le pack choisi.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
   const ok=q.lines.length&&(C.commune||'').trim()&&(C.nom||'').trim()&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((C.mail||'').trim());
   $('sendBtn').hidden=admin||!!C.sent;$('sendBtn').disabled=!ok;
   if(!C.sent&&!admin)$('sendMsg').textContent=ok?'':'Pour valider : au moins un espace vert enregistré, la commune, votre nom et votre e-mail.';
