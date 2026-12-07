@@ -1024,6 +1024,9 @@ const PACKS=[{k:'solo',n:1,name:'Solo',per:GRID.solo},{k:'ess',n:5,name:'Essenti
 const packOf=k=>PACKS.find(p=>p.k===k)||PACKS[2];
 const unit=(area,p)=>{if(area<=0)return 0;const i=GRID.tr.findIndex(t=>area<=t);return i>=0?p.per[i]:p.per[3]*area/7000};
 const nTontes=f=>Math.ceil(SEASON_W/Math.max(1,Math.min(7,f|0)));
+// Un devis couvre un pack, jamais plus : 10 tontes en Sérénité, 5 en Essentiel, 1 en Solo. La fréquence choisie
+// peut demander plus de passages sur la saison (17 toutes les 2 semaines) : le pack épuisé, la commune recommande.
+const nTontesPack=o=>Math.min(nTontes(o.freq),packOf(o.pack).n);
 let C={commune:'',nom:'',fonction:'',mail:'',tel:'',sent:null,confirmed:null,confirmedTs:null,cid:null};
 try{Object.assign(C,JSON.parse(localStorage.getItem(CSTORE)||'{}'))}catch(e){}
 let admin=false;
@@ -1034,14 +1037,14 @@ $('tClient').value=C.commune;
 const opt=t=>{if(!t.cm)t.cm={pack:'ser',freq:2};return t.cm};
 function zonesOf(t){const keep=cur;cur=JSON.parse(JSON.stringify(t));let g;try{g=geo()}finally{cur=keep;if(cur.outer)geo()}
   const zo=(t.settings&&t.settings.zopts)||[];return g.zones.map((z,k)=>({area:z.area,on:!(zo[k]&&zo[k].on===false)})).filter(z=>z.on&&z.area>=1)}
-function lineOf(t){const o=opt(t),p=packOf(o.pack),zs=zonesOf(t),area=zs.reduce((a,z)=>a+z.area,0),per=zs.reduce((a,z)=>a+unit(z.area,p),0),n=nTontes(o.freq);
+function lineOf(t){const o=opt(t),p=packOf(o.pack),zs=zonesOf(t),area=zs.reduce((a,z)=>a+z.area,0),per=zs.reduce((a,z)=>a+unit(z.area,p),0),n=nTontesPack(o);
   return {t,name:t.name,area,p,freq:o.freq,n,per,total:per*n,big:zs.some(z=>z.area>7000)}}
 function quote(){const lines=terrains.filter(t=>C.sent?opt(t).inQuote!==false:opt(t).on!==false).map(lineOf).filter(l=>l.area>=1);return {lines,area:lines.reduce((a,l)=>a+l.area,0),total:lines.reduce((a,l)=>a+l.total,0),tontes:lines.reduce((a,l)=>a+l.n,0),big:lines.some(l=>l.big)}}
 const freqTxt=f=>f==1?'chaque semaine':'toutes les '+f+' semaines';
 // ---- saison et état de chaque espace vert
 const WK=7*864e5;
 function seasonStart(){const now=new Date();let s=new Date(now.getFullYear(),2,15);if(now.getTime()>s.getTime()+SEASON_W*WK)s=new Date(now.getFullYear()+1,2,15);return s}
-function planOf(t){const o=opt(t),s=seasonStart().getTime();return Array.from({length:nTontes(o.freq)},(_,k)=>s+k*o.freq*WK)}
+function planOf(t){const o=opt(t),s=seasonStart().getTime();return Array.from({length:nTontesPack(o)},(_,k)=>s+k*o.freq*WK)}
 function pausedAt(o,ts){let on=true;(o.log||[]).forEach(e=>{if(e.ts<=ts)on=e.a==='play'});return !on}
 function doneOf(t){if(!C.confirmed)return 0;const o=opt(t),now=Date.now(),from=C.confirmedTs||0;return planOf(t).filter(d=>d>=from&&d<=now&&!pausedAt(o,d)).length}
 const isOn=t=>opt(t).on!==false;
@@ -1113,7 +1116,7 @@ function renderDevis(){const q=quote();
     '<tr><td><b>Total</b><br><small>'+fmt(q.area)+' m²</small></td><td></td><td class="n"><b>'+q.tontes+'</b></td><td class="n"><b>'+eur(q.total)+'</b></td></tr></table>'
     :'<p class="hint">Enregistrez au moins un espace vert pour voir votre prix.</p>';
   $('devisTot').textContent=eur(q.total);
-  $('devisNote').textContent='Saison de mi-mars à mi-novembre. Seuls les espaces verts activés (▶) sont comptés. Indiquez votre coût actuel sur chaque parcelle pour voir votre économie. Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface et le pack choisi.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
+  $('devisNote').textContent='Saison de mi-mars à mi-novembre. Seuls les espaces verts activés (▶) sont comptés. Chaque espace vert est commandé par pack (10 tontes au plus en Sérénité, 5 en Essentiel) : une fois le pack terminé, il se recommande. Indiquez votre coût actuel sur chaque parcelle pour voir votre économie. Prix TTC selon la grille Novogarden, calculé zone par zone selon la surface et le pack choisi.'+(q.big?' Au-delà de 7 000 m², le prix est prolongé au m² de la dernière tranche.':'')+' Votre demande est confirmée par Novogarden après vérification.';
   const ok=q.lines.length&&(C.commune||'').trim()&&(C.nom||'').trim()&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((C.mail||'').trim());
   $('sendBtn').hidden=admin||!!C.sent;$('sendBtn').disabled=!ok;
   if(!C.sent&&!admin)$('sendMsg').textContent=ok?'':'Pour valider : au moins un espace vert enregistré, la commune, votre nom et votre e-mail.';
